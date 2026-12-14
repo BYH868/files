@@ -1,7 +1,7 @@
 {
   "name": "啊豪资源库",
   "short_name": "资源库",
-  "description": "啊豪的资源库 · IPA / DEB / DYLIB 下载与投稿",
+  "description": "啊豪的资源库 · IPA / DEB / DYLIB 下载与分享，与 App 同步的界面",
   "start_url": "/files/",
   "scope": "/files/",
   "display": "standalone",

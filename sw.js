@@ -1,6 +1,6 @@
 // Service Worker：网络优先，离线回退缓存
-var CACHE = 'ahao-store-shell-v3';
-var SHELL = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+var CACHE = 'ahao-store-shell-v4';
+var SHELL = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './banners/home.jpg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(

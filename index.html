@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f4f4f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="啊豪资源库">
@@ -18,198 +18,47 @@
 
   <!-- ================= 首页 ================= -->
   <section class="page" id="page-home">
-    <div class="topbar">
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="searchInput" type="search" placeholder="搜索应用或插件" autocomplete="off">
-      </div>
-      <button class="bellbtn" id="noticeBtn" aria-label="公告">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1112 0c0 5 2 6.5 2 6.5H4S6 13 6 8z"/><path d="M10 19a2 2 0 004 0"/></svg>
-        <span class="dot" id="noticeDot">1</span>
-      </button>
+    <header class="nav"><h1>啊豪资源库</h1></header>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="搜索应用 / deb / dylib" autocomplete="off">
     </div>
 
-    <div class="banner" id="banner">
-      <div class="banner-track" id="bannerTrack">
-        <div class="slide s1">
-          <div class="deco"></div><div class="deco2"></div>
-          <h3>啊豪资源库</h3>
-          <p>IPA · DEB · DYLIB 一站收藏，换设备也能用</p>
-        </div>
-        <div class="slide s2">
-          <div class="deco"></div><div class="deco2"></div>
-          <h3>投稿你自己的文件</h3>
-          <p>点底部「投稿」，选文件上传，别人立马能看到</p>
-        </div>
-        <div class="slide s3">
-          <div class="deco"></div><div class="deco2"></div>
-          <h3>添加到主屏幕</h3>
-          <p>Safari 分享 → 添加到主屏幕，像 App 一样全屏打开</p>
-        </div>
-      </div>
-      <div class="dots" id="bannerDots"><i class="on"></i><i></i><i></i></div>
+    <div class="banner">
+      <img src="banners/home.jpg" alt="横幅" draggable="false">
     </div>
 
-    <nav class="tabs" id="tabs">
-      <button data-cat="应用" class="on">应用<span class="cnt" data-cnt="应用"></span></button>
-      <button data-cat="插件">插件<span class="cnt" data-cnt="插件"></span></button>
-      <button data-cat="降级">降级<span class="cnt" data-cnt="降级"></span></button>
+    <nav class="seg" id="typeTabs">
+      <button data-type="ipa" class="on">应用</button>
+      <button data-type="deb">deb</button>
+      <button data-type="dylib">dylib</button>
     </nav>
 
     <div class="list" id="list"></div>
     <div class="empty" id="empty" hidden>
       <div class="big">📦</div>
       <b id="emptyTitle">这里还没有内容</b>
-      <span id="emptySub">点底部「投稿」上传第一个文件</span>
+      <span id="emptySub">管理员上传后会显示在这里</span>
     </div>
   </section>
 
-  <!-- ================= 节点 ================= -->
-  <section class="page" id="page-nodes" hidden>
-    <div class="pagehead">
-      <h2>节点</h2>
-      <p>文件托管在 GitHub，三条线路任选，点一下测速</p>
-    </div>
-    <div class="statgrid">
-      <div class="stat"><b id="stCount">0</b><span>文件总数</span></div>
-      <div class="stat"><b id="stSize">0</b><span>总占用</span></div>
-      <div class="stat"><b id="stDl">0</b><span>总下载</span></div>
-    </div>
-    <div id="nodeList"></div>
-    <div class="footnote">文件由 GitHub 免费托管，无需服务器</div>
-  </section>
-
-  <!-- ================= 投稿 ================= -->
-  <section class="page" id="page-upload" hidden>
-    <div class="pagehead">
-      <h2>投稿</h2>
-      <p>上传你的 IPA / DEB / DYLIB，所有人打开就能下载</p>
-    </div>
-
-    <div id="uploadNeedToken" hidden>
-      <div class="card" style="text-align:center;padding:26px 18px">
-        <div style="display:flex;justify-content:center;margin-bottom:10px;color:var(--accent)">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg>
-        </div>
-        <h3 style="margin-bottom:6px">需要先配置上传凭证</h3>
-        <p class="hint" style="margin-bottom:14px">上传会写进仓库，所以需要你自己的 GitHub Token。只需要配置一次，只保存在这台设备上。</p>
-        <button class="bigbtn" id="goSettings">去设置里配置</button>
-      </div>
-    </div>
-
-    <div id="uploadForm" hidden>
-      <div class="card">
-        <h3>① 选择文件</h3>
-        <div class="drop" id="dropZone">
-          <div class="dicon">⬆️</div>
-          <div id="dropText">点击选择文件<br><span style="font-size:11.5px">支持 .ipa .deb .dylib，单个不超过 70MB</span></div>
-        </div>
-        <input type="file" id="filePicker" hidden>
-      </div>
-
-      <div class="card">
-        <h3>② 填写信息</h3>
-        <div class="field">
-          <label>名称</label>
-          <input type="text" id="fName" placeholder="比如：歌一刀">
-        </div>
-        <div class="field">
-          <label>版本号</label>
-          <input type="text" id="fVer" placeholder="比如：1.0.0">
-        </div>
-        <div class="field">
-          <label>分类</label>
-          <div class="seg" id="fCat">
-            <button data-cat="应用" class="on">应用</button>
-            <button data-cat="插件">插件</button>
-            <button data-cat="降级">降级</button>
-          </div>
-        </div>
-        <div class="field">
-          <label>描述</label>
-          <textarea id="fDesc" placeholder="一句话介绍它是什么、有什么用"></textarea>
-        </div>
-        <div class="field">
-          <label>标签</label>
-          <input type="text" id="fTags" placeholder="用逗号分隔，比如：听歌, 实用">
-        </div>
-        <div class="field">
-          <label>图标（可选）</label>
-          <div class="iconpick">
-            <div class="prev" id="iconPrev">无</div>
-            <button type="button" class="ibtn" id="iconBtn">选择图片</button>
-            <button type="button" class="ibtn" id="iconClear" hidden>清除</button>
-          </div>
-          <input type="file" id="iconPicker" accept="image/*" hidden>
-          <div class="hint">不选的话会用默认图标，选了会自动裁成正方形</div>
-        </div>
-        <div class="switchrow">
-          <div>
-            <div class="sl">推荐</div>
-            <div class="sd">开启后卡片上会显示绿色「推荐」标记</div>
-          </div>
-          <button type="button" class="sw" id="fRec" aria-label="推荐"></button>
-        </div>
-      </div>
-
-      <button class="bigbtn" id="submitBtn">发布到资源库</button>
-      <div class="progress" id="progress">
-        <div class="pbar"><i id="pbarFill"></i></div>
-        <div class="ptext" id="ptext">准备中…</div>
-      </div>
-      <p class="hint" style="text-align:center;margin-top:10px">发布后约 10 秒生效，所有人打开网页都能看到</p>
+  <!-- ================= 下载 ================= -->
+  <section class="page" id="page-downloads" hidden>
+    <header class="nav"><h1>下载</h1></header>
+    <p class="hint" style="padding:0 16px 10px">这里记录你下载过的文件。点击「再次下载」重新保存，点击「分享」可把文件链接分享到其他 App，或复制链接。</p>
+    <div class="list" id="dlList"></div>
+    <div class="empty" id="dlEmpty" hidden>
+      <div class="big">⬇️</div>
+      <b>还没有下载的文件</b>
+      <span>在「首页」点击下载后，会记录在这里</span>
     </div>
   </section>
 
   <!-- ================= 设置 ================= -->
   <section class="page" id="page-settings" hidden>
-    <div class="pagehead">
-      <h2>设置</h2>
-      <p>只需配置一次，换设备重新填一次即可</p>
-    </div>
-
-    <div class="card">
-      <h3>上传凭证（GitHub Token）</h3>
-      <div class="tokenstate">
-        <span class="lamp" id="tokenLamp"></span>
-        <span id="tokenStateText">未配置 · 只能浏览和下载</span>
-      </div>
-      <div class="field">
-        <label>Personal Access Token（ghp_ 开头）</label>
-        <input type="text" id="tokenInput" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <div class="hint">在 GitHub 网页 → Settings → Developer settings → Personal access tokens → Tokens (classic) 生成，只需要勾选 <b>repo</b> 权限。Token 只存在这台设备的浏览器里，不会上传到别处。</div>
-      </div>
-      <div style="display:flex;gap:8px">
-        <button class="bigbtn" id="saveToken" style="flex:1">保存并验证</button>
-        <button class="ghostbtn danger" id="clearToken" style="flex:none;width:auto;padding:12px 16px">清除</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>数据</h3>
-      <div class="setrow">
-        <span>刷新列表</span>
-        <button class="smallbtn" id="refreshBtn">刷新</button>
-      </div>
-      <div class="setrow">
-        <span>清空本地缓存</span>
-        <button class="smallbtn" id="clearCache">清除</button>
-      </div>
-      <div class="setrow">
-        <span>网页地址</span>
-        <button class="smallbtn" id="copySite">复制</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>关于</h3>
-      <div class="about">
-        <b>啊豪资源库</b> · 一个运行在 GitHub 上的文件仓库<br>
-        公开可见，任何人拿到网址都能下载里面的文件<br>
-        文件由 GitHub Pages / Raw 提供托管，不依赖电脑和服务器
-      </div>
-    </div>
-    <div class="footnote">啊豪资源库 v2.0</div>
+    <header class="nav"><h1>设置</h1></header>
+    <div id="settingsBody"></div>
   </section>
 
 </div>
@@ -221,13 +70,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
       <span>首页</span>
     </button>
-    <button class="tab" data-page="nodes">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4"/><path d="M19 5a10 10 0 010 14M5 19A10 10 0 015 5"/></svg>
-      <span>节点</span>
-    </button>
-    <button class="tab" data-page="upload">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
-      <span>投稿</span>
+    <button class="tab" data-page="downloads">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v9"/><path d="M8.5 12.5L12 16l3.5-3.5"/></svg>
+      <span>下载</span>
+      <i class="badge" id="dlBadge" hidden></i>
     </button>
     <button class="tab" data-page="settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1h.2a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z"/></svg>
@@ -236,24 +82,9 @@
   </div>
 </nav>
 
-<!-- 公告弹窗 -->
-<div class="sheet" id="noticeSheet" hidden>
-  <div class="sheetbox">
-    <div class="sh">
-      <h3>公告</h3>
-      <button id="noticeClose" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </div>
-    <div class="ann">
-      <h4>这是什么</h4>
-      <p>啊豪资源库，收藏 IPA、DEB、DYLIB 文件，打开网页就能下载。换手机只要打开同一个地址，文件都在。</p>
-      <h4>当 App 用</h4>
-      <p>Safari 打开本页 → 点分享按钮 → 选「添加到主屏幕」，桌面就会出现图标，点开全屏运行。</p>
-      <h4>怎么投稿</h4>
-      <p>底部点「投稿」→ 选文件填信息 → 发布。第一次需要去「设置」里填一次 GitHub Token（只保存在你自己的设备上）。发布后所有人都能在首页看到。</p>
-      <h4>网页地址</h4>
-      <div class="quote">https://byh868.github.io/files/</div>
-    </div>
-  </div>
+<!-- 弹窗 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetbox" id="sheetBox"></div>
 </div>
 
 <div id="toast"></div>

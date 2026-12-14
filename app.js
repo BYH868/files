@@ -1,4 +1,4 @@
-/* 啊豪资源库 · 商店风格 PWA 逻辑 */
+/* 啊豪资源库 · 与原生 App 同步的界面逻辑 */
 (function () {
   'use strict';
 
@@ -8,21 +8,21 @@
   var SITE = 'https://byh868.github.io/files/';
   var TOKEN_KEY = 'ahao_files_token';
   var CAT_KEY = 'ahao_catalog_cache';
+  var DL_KEY = 'ahao_downloads';
+  var ACC_KEY = 'ahao_accounts_v2';
+  var ADMIN_NAME = 'ahao';
   var MAX_SIZE = 70 * 1024 * 1024;
 
   var state = {
     items: [],
-    cat: '应用',
+    type: 'ipa',
     q: '',
-    token: '',
     page: 'home',
-    openIds: {},
-    file: null,
-    type: '',
-    iconData: null,
-    rec: false,
-    uploading: false,
-    counted: {}
+    token: '',
+    downloads: [],
+    acc: null,
+    busyDl: {},
+    uploading: false
   };
 
   function $(id) { return document.getElementById(id); }
@@ -45,13 +45,6 @@
     return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
   }
 
-  function fmtNum(n) {
-    n = Number(n) || 0;
-    if (n >= 10000) return (n / 10000).toFixed(1) + 'W';
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
-    return String(n);
-  }
-
   function timeAgo(ts) {
     if (!ts) return '刚刚';
     var s = (Date.now() - ts) / 1000;
@@ -62,6 +55,19 @@
     if (s < 86400 * 30) return Math.floor(s / 86400) + ' 天前';
     var d = new Date(ts);
     return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+
+  function fmtDateTime(ts) {
+    var d = new Date(ts || Date.now());
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function typeLabel(t) {
+    if (t === 'ipa') return 'IPA';
+    if (t === 'deb') return 'DEB';
+    if (t === 'dylib') return 'DYLIB';
+    return String(t || 'FILE').toUpperCase();
   }
 
   function utf8ToB64(str) {
@@ -107,10 +113,112 @@
     ta.remove();
   }
 
-  /* ---------------- 目录数据 ---------------- */
+  /* ================= 账号（保存在本机浏览器） ================= */
+
+  function hashPwd(username, pwd) {
+    var s = String(username).toLowerCase() + '::' + pwd + '::ahao';
+    var h1 = 5381 >>> 0;
+    var h2 = 0x811c9dc5 >>> 0;
+    for (var i = 0; i < s.length; i++) {
+      h1 = ((h1 << 5) + h1 + s.charCodeAt(i)) >>> 0;
+      h2 = (h2 ^ s.charCodeAt(i)) >>> 0;
+      h2 = Math.imul(h2, 16777619) >>> 0;
+    }
+    return h1.toString(16) + h2.toString(16);
+  }
+
+  function loadAccounts() {
+    try {
+      var a = JSON.parse(localStorage.getItem(ACC_KEY));
+      if (a && a.users) {
+        if (!a.adminPwd) a.adminPwd = hashPwd(ADMIN_NAME, 'ahao888');
+        if (typeof a.current !== 'string') a.current = '';
+        return a;
+      }
+    } catch (e) {}
+    return { adminPwd: hashPwd(ADMIN_NAME, 'ahao888'), users: {}, current: '' };
+  }
+
+  function saveAccounts() {
+    try { localStorage.setItem(ACC_KEY, JSON.stringify(state.acc)); } catch (e) {}
+  }
+
+  function currentUser() {
+    var a = state.acc;
+    if (!a || !a.current) return null;
+    if (a.current === ADMIN_NAME) return { username: ADMIN_NAME, role: 'admin' };
+    var u = a.users[a.current];
+    if (!u) return null;
+    return { username: u.username || a.current, role: 'user' };
+  }
+
+  function isAdmin() {
+    var u = currentUser();
+    return !!u && u.role === 'admin';
+  }
+
+  function doLogin(username, pwd) {
+    var name = String(username || '').trim();
+    if (!name || !pwd) return '请输入用户名和密码';
+    var a = state.acc;
+    if (name.toLowerCase() === ADMIN_NAME) {
+      if (hashPwd(ADMIN_NAME, pwd) === a.adminPwd) {
+        a.current = ADMIN_NAME;
+        saveAccounts();
+        return null;
+      }
+      return '管理员密码不正确';
+    }
+    var u = a.users[name.toLowerCase()];
+    if (!u) return '账号不存在，请先注册';
+    if (u.pwd !== hashPwd(name, pwd)) return '密码不正确';
+    a.current = name.toLowerCase();
+    saveAccounts();
+    return null;
+  }
+
+  function doRegister(username, pwd) {
+    var name = String(username || '').trim();
+    if (name.length < 2 || name.length > 20) return '用户名长度需为 2 - 20 个字符';
+    if (/\s/.test(name)) return '用户名不能包含空格';
+    if (pwd.length < 6) return '密码至少 6 位';
+    if (name.toLowerCase() === ADMIN_NAME) return '该用户名为系统保留，请换一个';
+    var a = state.acc;
+    if (a.users[name.toLowerCase()]) return '该用户名已被注册';
+    a.users[name.toLowerCase()] = { username: name, pwd: hashPwd(name, pwd), role: 'user' };
+    a.current = name.toLowerCase();
+    saveAccounts();
+    return null;
+  }
+
+  function changePwd(oldPwd, newPwd) {
+    var cu = currentUser();
+    if (!cu) return '请先登录';
+    if (newPwd.length < 6) return '新密码至少 6 位';
+    var a = state.acc;
+    if (cu.role === 'admin') {
+      if (hashPwd(ADMIN_NAME, oldPwd) !== a.adminPwd) return '原密码不正确';
+      a.adminPwd = hashPwd(ADMIN_NAME, newPwd);
+    } else {
+      var u = a.users[cu.username.toLowerCase()];
+      if (!u) return '账号不存在';
+      if (u.pwd !== hashPwd(cu.username, oldPwd)) return '原密码不正确';
+      u.pwd = hashPwd(cu.username, newPwd);
+    }
+    saveAccounts();
+    return null;
+  }
+
+  /* ================= 目录数据 ================= */
+
+  function authHeaders(extra) {
+    var h = { 'Accept': 'application/vnd.github+json' };
+    if (state.token) h['Authorization'] = 'Bearer ' + state.token;
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
 
   function loadCatalog() {
-    // 优先走 GitHub API 读取目录（实时无缓存），失败再退回 raw 地址
     var viaApi = fetch(API + '/contents/catalog.json?t=' + Date.now(), { headers: authHeaders(), cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('api ' + r.status);
@@ -137,7 +245,7 @@
       if (cached) {
         try { state.items = JSON.parse(cached); return; } catch (e) {}
       }
-      return loadFallbackTree();
+      state.items = [];
     });
   }
 
@@ -145,177 +253,11 @@
     try { localStorage.setItem(CAT_KEY, JSON.stringify(state.items)); } catch (e) {}
   }
 
-  function loadFallbackTree() {
-    return fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1&t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        var items = [];
-        (d.tree || []).forEach(function (t) {
-          if (t.type !== 'blob' || t.path.indexOf('files/') !== 0) return;
-          var fn = t.path.split('/').pop();
-          var ext = (fn.split('.').pop() || '').toLowerCase();
-          var type = ext === 'ipa' ? 'ipa' : ext === 'deb' ? 'deb' : ext === 'dylib' ? 'dylib' : 'other';
-          if (type === 'other') return;
-          items.push({
-            id: t.path, name: fn.replace(/\.[^.]+$/, ''), file: t.path, type: type,
-            version: '1.0', desc: '', tags: [], category: type === 'ipa' ? '应用' : '插件',
-            featured: false, size: t.size || 0, icon: '', downloads: 0, time: 0
-          });
-        });
-        state.items = items;
-        cacheItems();
-      })
-      .catch(function () { state.items = []; });
-  }
-
-  /* ---------------- 渲染 ---------------- */
-
   function fileUrl(item) {
     return RAW + encPath(item.file);
   }
 
-  function filtered() {
-    var q = state.q.trim().toLowerCase();
-    return state.items.filter(function (it) {
-      if ((it.category || '应用') !== state.cat) return false;
-      if (!q) return true;
-      var hay = ((it.name || '') + ' ' + (it.desc || '') + ' ' + (it.tags || []).join(' ') + ' ' + (it.file || '')).toLowerCase();
-      return hay.indexOf(q) >= 0;
-    }).sort(function (a, b) {
-      if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
-      return (b.time || 0) - (a.time || 0);
-    });
-  }
-
-  var SVG_CLK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-  var SVG_BOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 8.5L12 13l8.7-4.5M12 13v8"/></svg>';
-  var SVG_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 11l4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg>';
-  var SVG_DL_SM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 11l4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg>';
-  var SVG_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-  var SVG_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>';
-  var SVG_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 12a1 1 0 001 1h8a1 1 0 001-1l1-12"/></svg>';
-
-  function iconHtml(item) {
-    var cls = 'ico ' + (item.type || 'other');
-    if (item.icon) {
-      return '<div class="' + cls + '"><img src="' + RAW + encPath(item.icon) + '" alt="" loading="lazy"></div>';
-    }
-    var first = (item.name || '?').trim().charAt(0) || '?';
-    return '<div class="' + cls + '">' + esc(first.toUpperCase()) + '</div>';
-  }
-
-  function itemHtml(item) {
-    var tags = (item.tags || []).slice(0, 5).map(function (t) {
-      return '<span class="tag">' + esc(t) + '</span>';
-    }).join('');
-    if (!item.tags || !item.tags.length) tags = '';
-    var open = state.openIds[item.id] ? ' open' : '';
-    return '<article class="item' + open + '" data-id="' + esc(item.id) + '">' +
-      iconHtml(item) +
-      '<div class="main">' +
-        '<div class="titlerow">' +
-          '<span class="name">' + esc(item.name) + '</span>' +
-          (item.featured ? '<span class="rec">推荐</span>' : '') +
-        '</div>' +
-        '<div class="meta">' +
-          '<span># ' + esc(item.version || '1.0') + '</span>' +
-          '<span>' + SVG_BOX + fmtSize(item.size) + '</span>' +
-          '<span>' + SVG_CLK + timeAgo(item.time) + '</span>' +
-          '<span class="dl-num">' + SVG_DL_SM + fmtNum(item.downloads) + ' 次下载</span>' +
-        '</div>' +
-        '<div class="tags">' + tags + '<span class="tag free">免费</span></div>' +
-        (item.desc ? '<div class="desc">' + esc(item.desc) + '</div>' : '') +
-        '<div class="extrarow">' +
-          '<button class="smallbtn" data-act="copy">' + SVG_COPY + '复制直链</button>' +
-          (state.token ? '<button class="smallbtn danger" data-act="del">' + SVG_TRASH + '删除</button>' : '') +
-        '</div>' +
-      '</div>' +
-      '<div class="right">' +
-        '<button class="dlbtn" data-act="dl" aria-label="下载">' + SVG_DL + '</button>' +
-        '<button class="more" data-act="more" aria-label="展开">' + SVG_CHEV + '</button>' +
-      '</div>' +
-    '</article>';
-  }
-
-  function render() {
-    var list = $('list');
-    var rows = filtered();
-    list.innerHTML = rows.map(itemHtml).join('');
-
-    var empty = $('empty');
-    if (!rows.length) {
-      empty.hidden = false;
-      if (state.q.trim()) {
-        $('emptyTitle').textContent = '没有找到相关内容';
-        $('emptySub').textContent = '换个关键词试试';
-      } else {
-        $('emptyTitle').textContent = '「' + state.cat + '」分类还没有内容';
-        $('emptySub').textContent = '点底部「投稿」上传第一个文件';
-      }
-    } else {
-      empty.hidden = true;
-    }
-
-    // 分类计数
-    var counts = { '应用': 0, '插件': 0, '降级': 0 };
-    state.items.forEach(function (it) {
-      var c = it.category || '应用';
-      if (counts.hasOwnProperty(c)) counts[c]++;
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('.tabs .cnt'), function (el) {
-      var n = counts[el.getAttribute('data-cnt')] || 0;
-      el.textContent = n ? ' ' + n : '';
-    });
-
-    updateStats();
-  }
-
-  function updateStats() {
-    var total = 0, size = 0, dl = 0;
-    state.items.forEach(function (it) {
-      total++; size += Number(it.size) || 0; dl += Number(it.downloads) || 0;
-    });
-    $('stCount').textContent = total;
-    $('stSize').textContent = fmtSize(size);
-    $('stDl').textContent = fmtNum(dl);
-  }
-
-  /* ---------------- 下载 ---------------- */
-
-  function downloadItem(item) {
-    var url = fileUrl(item);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = item.file.split('/').pop();
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    toast('开始下载：' + item.name);
-    bumpDownload(item);
-  }
-
-  function bumpDownload(item) {
-    if (!state.token) return;
-    var key = item.id + '|' + (item.downloads || 0);
-    if (state.counted[key]) return;
-    state.counted[key] = true;
-    updateCatalog(function (d) {
-      for (var i = 0; i < d.items.length; i++) {
-        if (d.items[i].id === item.id) { d.items[i].downloads = (Number(d.items[i].downloads) || 0) + 1; break; }
-      }
-    }).then(function () { render(); }).catch(function () {});
-  }
-
-  /* ---------------- GitHub API ---------------- */
-
-  function authHeaders(extra) {
-    var h = { 'Accept': 'application/vnd.github+json' };
-    if (state.token) h['Authorization'] = 'Bearer ' + state.token;
-    if (extra) for (var k in extra) h[k] = extra[k];
-    return h;
-  }
+  /* ================= GitHub API ================= */
 
   function ghGet(path) {
     return fetch(API + '/contents/' + encPath(path) + '?t=' + Date.now(), { headers: authHeaders(), cache: 'no-store' })
@@ -393,124 +335,364 @@
     });
   }
 
-  /* ---------------- 页面切换 ---------------- */
+  /* ================= 首页 ================= */
 
-  function go(page) {
-    state.page = page;
-    ['home', 'nodes', 'upload', 'settings'].forEach(function (p) {
-      var sec = $('page-' + p);
-      if (sec) sec.hidden = (p !== page);
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('.tabbar .tab'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-page') === page);
-    });
-    window.scrollTo(0, 0);
-
-    if (page === 'nodes') renderNodes();
-    if (page === 'upload') refreshUploadGate();
-    if (page === 'settings') refreshSettings();
+  function iconHtml(item) {
+    var cls = 'ico ' + (item.type || 'other');
+    if (item.icon) {
+      return '<div class="' + cls + '"><img src="' + RAW + encPath(item.icon) + '" alt="" loading="lazy"></div>';
+    }
+    var first = (item.name || '?').trim().charAt(0) || '?';
+    return '<div class="' + cls + '">' + esc(first.toUpperCase()) + '</div>';
   }
 
-  /* ---------------- 节点 ---------------- */
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    return state.items.filter(function (it) {
+      if ((it.type || 'ipa') !== state.type) return false;
+      if (!q) return true;
+      var hay = ((it.name || '') + ' ' + (it.desc || '') + ' ' + (it.file || '')).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    }).sort(function (a, b) {
+      if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
+      return (b.time || 0) - (a.time || 0);
+    });
+  }
 
-  var NODES = [
-    { id: 'raw', name: 'GitHub Raw · 主节点', url: RAW, desc: '下载默认走这条线路，直连 GitHub', test: RAW + 'catalog.json' },
-    { id: 'jsd', name: 'jsDelivr · CDN 镜像', url: 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + '/', desc: '全球加速节点，国内访问更稳', test: 'https://cdn.jsdelivr.net/gh/' + OWNER + '/' + REPO + '@' + BRANCH + '/catalog.json' },
-    { id: 'pages', name: 'GitHub Pages · 网页节点', url: SITE, desc: '打开就是本应用，可添加到主屏幕', test: SITE + 'catalog.json' }
-  ];
+  function itemHtml(item) {
+    var type = item.type || 'ipa';
+    var busy = !!state.busyDl[item.file];
+    return '<article class="item" data-id="' + esc(item.id) + '">' +
+      iconHtml(item) +
+      '<div class="main">' +
+        '<div class="name">' + esc(item.name || '未命名') + '</div>' +
+        '<div class="meta t-' + esc(type) + '">' + typeLabel(type) + ' · v' + esc(item.version || '1.0') + ' · ' + fmtSize(item.size) + '</div>' +
+        (item.desc ? '<div class="desc">' + esc(item.desc) + '</div>' : '<div class="desc none">暂无描述</div>') +
+      '</div>' +
+      '<button class="dlbtn' + (busy ? ' busy' : '') + '" data-act="dl"' + (busy ? ' disabled' : '') + '>' + (busy ? '下载中' : '下载') + '</button>' +
+    '</article>';
+  }
 
-  function nodeHtml(n) {
-    return '<div class="node" data-node="' + n.id + '">' +
-      '<div class="row1">' +
-        '<span class="nname">' + esc(n.name) + '</span>' +
-        '<span class="pill" data-pill="' + n.id + '">未测速</span>' +
-      '</div>' +
-      '<div class="nurl">' + esc(n.url) + '</div>' +
-      '<div style="font-size:12px;color:var(--sub);margin-top:8px">' + esc(n.desc) + '</div>' +
-      '<div class="nfoot">' +
-        '<button class="smallbtn" data-nact="test" data-id="' + n.id + '">测速</button>' +
-        '<button class="smallbtn" data-nact="copy" data-id="' + n.id + '">复制地址</button>' +
-      '</div>' +
+  function renderHome() {
+    var rows = filtered();
+    $('list').innerHTML = rows.map(itemHtml).join('');
+    var empty = $('empty');
+    if (!rows.length) {
+      empty.hidden = false;
+      if (state.q.trim()) {
+        $('emptyTitle').textContent = '没有找到相关资源';
+        $('emptySub').textContent = '换个关键词试试';
+      } else if (!state.items.length) {
+        $('emptyTitle').textContent = '正在加载资源…';
+        $('emptySub').textContent = '如果一直加载不出来，请检查网络后刷新';
+      } else {
+        var label = state.type === 'ipa' ? '应用' : state.type;
+        $('emptyTitle').textContent = '暂时还没有 ' + label + ' 资源';
+        $('emptySub').textContent = '管理员上传后会显示在这里';
+      }
+    } else {
+      empty.hidden = true;
+    }
+  }
+
+  /* ================= 下载 ================= */
+
+  function loadDownloads() {
+    try {
+      var d = JSON.parse(localStorage.getItem(DL_KEY));
+      if (Array.isArray(d)) return d;
+    } catch (e) {}
+    return [];
+  }
+
+  function saveDownloads() {
+    try { localStorage.setItem(DL_KEY, JSON.stringify(state.downloads)); } catch (e) {}
+    renderDownloads();
+  }
+
+  function triggerDownload(item) {
+    var url = fileUrl(item);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = String(item.file || '').split('/').pop() || (item.name || 'download');
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function recordDownload(item) {
+    state.downloads = state.downloads.filter(function (x) { return x.file !== item.file; });
+    state.downloads.unshift({
+      id: item.id, name: item.name || '未命名', file: item.file, type: item.type || 'ipa',
+      size: Number(item.size) || 0, time: Date.now()
+    });
+    if (state.downloads.length > 100) state.downloads.length = 100;
+    saveDownloads();
+  }
+
+  function downloadItem(item, btn) {
+    if (!item || !item.file) return;
+    triggerDownload(item);
+    recordDownload(item);
+    toast('开始下载：' + (item.name || '文件'));
+    if (btn) {
+      state.busyDl[item.file] = true;
+      btn.classList.add('busy');
+      btn.disabled = true;
+      btn.textContent = '下载中';
+      setTimeout(function () {
+        delete state.busyDl[item.file];
+        var el = document.querySelector('.item[data-id="' + CSS.escape(String(item.id)) + '"] .dlbtn');
+        if (el) { el.classList.remove('busy'); el.disabled = false; el.textContent = '下载'; }
+      }, 1500);
+    }
+  }
+
+  function renderDownloads() {
+    var rows = state.downloads || [];
+    var badge = $('dlBadge');
+    if (rows.length) {
+      badge.hidden = false;
+      badge.textContent = rows.length > 99 ? '99+' : String(rows.length);
+    } else {
+      badge.hidden = true;
+    }
+    $('dlEmpty').hidden = rows.length > 0;
+    $('dlList').innerHTML = rows.map(function (d) {
+      var type = d.type || 'ipa';
+      var first = (d.name || '?').trim().charAt(0) || '?';
+      return '<article class="dlitem" data-file="' + esc(d.file) + '">' +
+        '<div class="ico ' + esc(type) + '">' + esc(first.toUpperCase()) + '</div>' +
+        '<div class="main">' +
+          '<div class="name">' + esc(d.name) + '</div>' +
+          '<div class="meta">' + typeLabel(type) + ' · ' + fmtSize(d.size) + ' · ' + fmtDateTime(d.time) + '</div>' +
+          '<div class="dlacts">' +
+            '<button class="sbtn" data-act="again">再次下载</button>' +
+            '<button class="sbtn" data-act="share">分享</button>' +
+            '<button class="sbtn danger" data-act="rm">删除记录</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function shareDownload(d) {
+    var url = RAW + encPath(d.file);
+    if (navigator.share) {
+      navigator.share({ title: d.name, text: d.name + ' · 来自啊豪资源库', url: url }).catch(function () {});
+    } else {
+      copyText(url);
+    }
+  }
+
+  /* ================= 设置 ================= */
+
+  function renderSettings() {
+    var cu = currentUser();
+    var html = '';
+
+    if (!cu) {
+      html += '<div class="card">' +
+        '<h3>账号</h3>' +
+        '<p class="hint" style="margin-bottom:12px">登录或注册账号。游客也可以直接下载文件；普通账号只能下载和保存文件，不能上传。</p>' +
+        '<div class="accbtns" style="flex-direction:column">' +
+          '<button class="btn" data-act="login">登录</button>' +
+          '<button class="btn ghost" data-act="register">注册新账号</button>' +
+        '</div>' +
+      '</div>';
+    } else {
+      var isAd = cu.role === 'admin';
+      html += '<div class="card">' +
+        '<h3>账号</h3>' +
+        '<div class="acc">' +
+          '<div class="avatar">' + esc((cu.username || '?').charAt(0).toUpperCase()) + '</div>' +
+          '<div>' +
+            '<div class="aname">' + esc(cu.username) + '</div>' +
+            '<div class="arole' + (isAd ? ' admin' : '') + '">' + (isAd ? '管理员 · 可上传和管理资源' : '普通用户 · 仅可下载和保存文件') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="accbtns">' +
+          '<button class="btn ghost" data-act="changepwd">修改密码</button>' +
+          '<button class="btn danger" data-act="logout">退出登录</button>' +
+        '</div>' +
+      '</div>';
+
+      if (isAd) {
+        var hasTok = !!state.token;
+        html += '<div class="card">' +
+          '<h3>管理员后台</h3>' +
+          '<div class="setrow"><button class="go" data-act="upload"><span>上传资源</span><span class="arrow">›</span></button></div>' +
+          '<div class="setrow"><button class="go" data-act="adminlist"><span>资源管理</span><span class="arrow">›</span></button></div>' +
+          '<div class="setrow"><button class="go" data-act="token"><span>GitHub Token</span><span class="rt ' + (hasTok ? 'ok' : 'warn') + '">' + (hasTok ? '已配置' : '未配置') + '</span></button></div>' +
+        '</div>';
+      }
+    }
+
+    html += '<div class="card">' +
+      '<h3>关于</h3>' +
+      '<div class="setrow"><button class="go" data-act="site"><span>资源库官网</span><span class="rt">byh868.github.io/files</span></button></div>' +
+      '<div class="setrow"><span>版本</span><span class="rt">2.1</span></div>' +
     '</div>';
+    html += '<div class="footnote">' + (isAdmin()
+      ? '当前为管理员账号，可上传和管理资源。普通账号只能下载和保存文件，不能上传。'
+      : '普通账号仅可浏览、下载和分享文件，不能上传文件。') + '</div>';
+
+    $('settingsBody').innerHTML = html;
   }
 
-  function renderNodes() {
-    $('nodeList').innerHTML = NODES.map(nodeHtml).join('');
-    updateStats();
-    NODES.forEach(function (n) { testNode(n.id); });
+  /* ================= 弹窗基础 ================= */
+
+  function openSheet(title, bodyHtml) {
+    $('sheetBox').innerHTML = '<div class="sh"><h3>' + esc(title) + '</h3><button class="x" data-close="1">✕</button></div>' + bodyHtml;
+    $('sheet').hidden = false;
   }
 
-  function testNode(id) {
-    var n = NODES.filter(function (x) { return x.id === id; })[0];
-    if (!n) return;
-    var pill = document.querySelector('[data-pill="' + id + '"]');
-    if (!pill) return;
-    pill.className = 'pill';
-    pill.textContent = '测速中…';
-    var t0 = performance.now();
-    var timer = setTimeout(function () {
-      if (pill.textContent === '测速中…') { pill.className = 'pill fail'; pill.textContent = '超时'; }
-    }, 8000);
-    fetch(n.test + (n.test.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
-      .then(function (r) {
-        clearTimeout(timer);
-        if (!r.ok && r.type !== 'opaque') throw new Error('bad');
-        var ms = Math.round(performance.now() - t0);
-        pill.className = 'pill ok';
-        pill.textContent = ms + ' ms';
-      })
-      .catch(function () {
-        clearTimeout(timer);
-        pill.className = 'pill fail';
-        pill.textContent = '不可用';
+  function closeSheet() {
+    $('sheet').hidden = true;
+    $('sheetBox').innerHTML = '';
+  }
+
+  function sheetErr(msg) {
+    var el = $('sheetErr');
+    if (el) el.textContent = msg || '';
+  }
+
+  /* ================= 登录 / 注册 / 改密 ================= */
+
+  function openLoginSheet() {
+    openSheet('登录',
+      '<div class="field"><label>用户名</label><input type="text" id="lgUser" placeholder="用户名" autocomplete="username" autocapitalize="off"></div>' +
+      '<div class="field"><label>密码</label><input type="password" id="lgPwd" placeholder="密码" autocomplete="current-password"></div>' +
+      '<div class="err" id="sheetErr"></div>' +
+      '<button class="btn" id="lgSubmit">登录</button>' +
+      '<p class="hint" style="text-align:center;margin-top:12px"><a href="#" id="lgToReg" style="color:var(--accent);font-weight:600;text-decoration:none">还没有账号？立即注册</a></p>'
+    );
+    $('lgSubmit').onclick = function () {
+      var err = doLogin($('lgUser').value, $('lgPwd').value);
+      if (err) { sheetErr(err); return; }
+      closeSheet(); renderSettings(); toast('登录成功');
+    };
+    $('lgToReg').onclick = function (e) { e.preventDefault(); openRegisterSheet(); };
+    $('lgPwd').onkeydown = function (e) { if (e.key === 'Enter') $('lgSubmit').click(); };
+  }
+
+  function openRegisterSheet() {
+    openSheet('注册新账号',
+      '<p class="hint" style="margin-bottom:12px">用户名 2-20 个字符，密码至少 6 位。注册的账号为普通用户，只能下载和保存文件。</p>' +
+      '<div class="field"><label>用户名</label><input type="text" id="rgUser" placeholder="用户名" autocapitalize="off"></div>' +
+      '<div class="field"><label>密码</label><input type="password" id="rgPwd" placeholder="密码（至少 6 位）"></div>' +
+      '<div class="field"><label>确认密码</label><input type="password" id="rgPwd2" placeholder="再输入一次密码"></div>' +
+      '<div class="err" id="sheetErr"></div>' +
+      '<button class="btn" id="rgSubmit">注册并登录</button>'
+    );
+    $('rgSubmit').onclick = function () {
+      if ($('rgPwd').value !== $('rgPwd2').value) { sheetErr('两次输入的密码不一致'); return; }
+      var err = doRegister($('rgUser').value, $('rgPwd').value);
+      if (err) { sheetErr(err); return; }
+      closeSheet(); renderSettings(); toast('注册成功，已自动登录');
+    };
+  }
+
+  function openChangePwdSheet() {
+    openSheet('修改密码',
+      '<div class="field"><label>原密码</label><input type="password" id="cpOld" placeholder="原密码"></div>' +
+      '<div class="field"><label>新密码</label><input type="password" id="cpNew" placeholder="新密码（至少 6 位）"></div>' +
+      '<div class="field"><label>确认新密码</label><input type="password" id="cpNew2" placeholder="再输入一次新密码"></div>' +
+      '<div class="err" id="sheetErr"></div>' +
+      '<button class="btn" id="cpSubmit">确定</button>'
+    );
+    $('cpSubmit').onclick = function () {
+      if ($('cpNew').value !== $('cpNew2').value) { sheetErr('两次输入的新密码不一致'); return; }
+      var err = changePwd($('cpOld').value, $('cpNew').value);
+      if (err) { sheetErr(err); return; }
+      closeSheet(); toast('密码已更新');
+    };
+  }
+
+  /* ================= GitHub Token ================= */
+
+  function openTokenSheet() {
+    openSheet('GitHub Token',
+      '<p class="hint" style="margin-bottom:12px">填写有 BYH868/files 仓库写权限的 GitHub Token，仅保存在本机浏览器中。</p>' +
+      '<div class="field"><label>Personal Access Token</label><input type="text" id="tkInput" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<div class="err" id="sheetErr"></div>' +
+      '<button class="btn" id="tkSave">保存并验证</button>' +
+      '<button class="btn ghost" id="tkClear" style="margin-top:8px">清除 Token</button>'
+    );
+    $('tkInput').value = state.token || '';
+    $('tkSave').onclick = function () {
+      var tok = $('tkInput').value.trim();
+      if (!tok) { sheetErr('请先粘贴 Token'); return; }
+      if (!/^(ghp_|github_pat_)/.test(tok)) { sheetErr('Token 格式不对，应以 ghp_ 或 github_pat_ 开头'); return; }
+      sheetErr('');
+      $('tkSave').textContent = '验证中…';
+      verifyToken(tok).then(function (u) {
+        state.token = tok;
+        try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
+        closeSheet(); renderSettings();
+        toast('保存成功，欢迎 ' + (u.login || '') + '！');
+      }).catch(function (e) {
+        $('tkSave').textContent = '保存并验证';
+        sheetErr('验证失败：' + e.message);
       });
+    };
+    $('tkClear').onclick = function () {
+      state.token = '';
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      closeSheet(); renderSettings(); toast('已清除 Token');
+    };
   }
 
-  /* ---------------- 投稿 ---------------- */
+  /* ================= 管理员：上传资源 ================= */
 
-  function refreshUploadGate() {
-    var has = !!state.token;
-    $('uploadNeedToken').hidden = has;
-    $('uploadForm').hidden = !has;
+  var upState = { file: null, type: '' };
+
+  function openUploadSheet() {
+    if (!state.token) {
+      openSheet('需要 GitHub Token',
+        '<p class="hint" style="margin-bottom:14px">上传资源需要先配置 GitHub Token，只需配置一次。</p>' +
+        '<button class="btn" id="goToken">去配置</button>'
+      );
+      $('goToken').onclick = function () { openTokenSheet(); };
+      return;
+    }
+    upState = { file: null, type: '' };
+    openSheet('上传资源',
+      '<div class="field"><label>选择文件</label>' +
+        '<div class="drop" id="upDrop">点击选择文件<small>支持 .ipa / .deb / .dylib，单个不超过 70MB</small></div>' +
+        '<input type="file" id="upFile" hidden>' +
+      '</div>' +
+      '<div class="field"><label>名称</label><input type="text" id="upName" placeholder="给这个资源起个名字"></div>' +
+      '<div class="field"><label>版本</label><input type="text" id="upVer" placeholder="1.0" value="1.0"></div>' +
+      '<div class="field"><label>描述（可选）</label><textarea id="upDesc" placeholder="简单介绍一下这个资源"></textarea></div>' +
+      '<div class="field"><label>资源类型</label><div class="hint" id="upType">选择文件后自动识别</div></div>' +
+      '<div class="err" id="sheetErr"></div>' +
+      '<button class="btn" id="upSubmit">发布到资源库</button>' +
+      '<div class="progress" id="upProg" hidden><div class="pbar"><i id="upBar"></i></div><div class="ptext" id="upText">准备中…</div></div>'
+    );
+    $('upDrop').onclick = function () { $('upFile').click(); };
+    $('upFile').onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var ext = (f.name.split('.').pop() || '').toLowerCase();
+      if (ext !== 'ipa' && ext !== 'deb' && ext !== 'dylib') { sheetErr('只能上传 .ipa / .deb / .dylib 文件'); e.target.value = ''; return; }
+      if (f.size > MAX_SIZE) { sheetErr('文件大小 ' + fmtSize(f.size) + '，超过 70MB 限制'); e.target.value = ''; return; }
+      sheetErr('');
+      upState.file = f;
+      upState.type = ext;
+      $('upDrop').innerHTML = '已选择：' + esc(f.name) + '<small>' + fmtSize(f.size) + ' · 点击可重新选择</small>';
+      $('upType').innerHTML = '自动识别：<b style="color:var(--accent)">' + typeLabel(ext) + '</b>';
+      if (!$('upName').value.trim()) $('upName').value = f.name.replace(/\.[^.]+$/, '');
+    };
+    $('upSubmit').onclick = function () { submitUpload(); };
   }
 
-  function setSegCat(cat) {
-    Array.prototype.forEach.call(document.querySelectorAll('#fCat button'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-cat') === cat);
-    });
-  }
-  function getSegCat() {
-    var on = document.querySelector('#fCat button.on');
-    return on ? on.getAttribute('data-cat') : '应用';
-  }
-
-  function extOf(name) {
-    var p = String(name).split('.');
-    return p.length > 1 ? p.pop().toLowerCase() : '';
-  }
-
-  function typeOf(name) {
-    var e = extOf(name);
-    if (e === 'ipa') return 'ipa';
-    if (e === 'deb') return 'deb';
-    if (e === 'dylib') return 'dylib';
-    return '';
-  }
-
-  function pickFile(file) {
-    if (!file) return;
-    var type = typeOf(file.name);
-    if (!type) { toast('只支持 .ipa / .deb / .dylib 文件'); return; }
-    if (file.size > MAX_SIZE) { toast('文件 ' + fmtSize(file.size) + '，超过 70MB 上限'); return; }
-    state.file = file;
-    state.type = type;
-    $('dropZone').classList.add('picked');
-    $('dropText').innerHTML = '<div class="fname">' + esc(file.name) + '</div>' +
-      '<div class="fmeta">' + fmtSize(file.size) + ' · ' + type.toUpperCase() + '</div>' +
-      '<div class="fmeta" style="margin-top:4px">点击可重新选择</div>';
-    $('fName').value = file.name.replace(/\.[^.]+$/, '');
-    if (!$('fVer').value) $('fVer').value = '1.0';
-    setSegCat(type === 'ipa' ? '应用' : '插件');
+  function upProgress(pct, text) {
+    $('upProg').hidden = false;
+    $('upBar').style.width = pct + '%';
+    $('upText').textContent = text;
   }
 
   function readAsBase64(file) {
@@ -526,81 +708,20 @@
     });
   }
 
-  function handleIcon(file) {
-    if (!file) return;
-    if (!/^image\//.test(file.type)) { toast('请选择图片文件'); return; }
-    var url = URL.createObjectURL(file);
-    var img = new Image();
-    img.onload = function () {
-      var S = 160;
-      var c = document.createElement('canvas');
-      c.width = S; c.height = S;
-      var ctx = c.getContext('2d');
-      var side = Math.min(img.width, img.height);
-      var sx = (img.width - side) / 2, sy = (img.height - side) / 2;
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, S, S);
-      var dataUrl = c.toDataURL('image/png');
-      state.iconData = dataUrl.split(',')[1];
-      $('iconPrev').innerHTML = '<img src="' + dataUrl + '" alt="">';
-      $('iconClear').hidden = false;
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = function () { toast('图片读取失败'); URL.revokeObjectURL(url); };
-    img.src = url;
-  }
-
-  function progress(pct, text) {
-    $('progress').classList.add('on');
-    $('pbarFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
-    $('ptext').textContent = text;
-  }
-
-  function setBusy(b) {
-    state.uploading = b;
-    $('submitBtn').disabled = b;
-    $('submitBtn').textContent = b ? '正在发布…' : '发布到资源库';
-  }
-
-  function resetUpload(keepForm) {
-    state.file = null; state.type = ''; state.iconData = null; state.rec = false;
-    $('filePicker').value = '';
-    $('iconPicker').value = '';
-    $('dropZone').classList.remove('picked');
-    $('dropText').innerHTML = '点击选择文件<br><span style="font-size:11.5px">支持 .ipa .deb .dylib，单个不超过 70MB</span>';
-    $('iconPrev').textContent = '无';
-    $('iconClear').hidden = true;
-    $('fRec').classList.remove('on');
-    $('progress').classList.remove('on');
-    $('pbarFill').style.width = '0%';
-    if (!keepForm) {
-      $('fName').value = '';
-      $('fVer').value = '';
-      $('fDesc').value = '';
-      $('fTags').value = '';
-      setSegCat('应用');
-    }
-    setBusy(false);
-  }
-
   function submitUpload() {
     if (state.uploading) return;
-    if (!state.file) { toast('请先选择文件'); return; }
-    var name = $('fName').value.trim();
-    if (!name) { toast('请填写名称'); return; }
-    var ver = $('fVer').value.trim() || '1.0';
-    var desc = $('fDesc').value.trim();
-    var tags = $('fTags').value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 6);
-    var cat = getSegCat();
+    if (!upState.file) { sheetErr('请先选择文件'); return; }
+    var name = $('upName').value.trim();
+    if (!name) { sheetErr('请填写名称'); return; }
+    var ver = $('upVer').value.trim() || '1.0';
+    var desc = $('upDesc').value.trim();
+    var file = upState.file;
+    var type = upState.type;
+    var ext = type;
 
-    var id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    var file = state.file;
-    var type = state.type;
-    var ext = extOf(file.name);
     var safeName = file.name.replace(/[\/\\:*?"<>|#%]/g, '_');
     var dir = 'files/' + type + '/';
     var path = dir + safeName;
-
-    // 避免重名覆盖
     var used = {};
     state.items.forEach(function (it) { used[it.file] = 1; });
     if (used[path]) {
@@ -611,56 +732,64 @@
       path = dir + base + ' (' + i + ')' + dot;
     }
 
-    setBusy(true);
-    progress(4, '读取文件…');
+    state.uploading = true;
+    $('upSubmit').disabled = true;
+    $('upSubmit').textContent = '正在发布…';
+    upProgress(4, '读取文件…');
 
     readAsBase64(file).then(function (b64) {
-      progress(10, '检查目标路径…');
+      upProgress(10, '检查目标路径…');
       return ghGet(path).then(function (existing) {
         var sha = existing && existing.sha;
         return putFile(path, b64, '上传 ' + path.split('/').pop(), sha, function (p) {
-          progress(10 + p * 68, '上传文件 ' + Math.round(p * 100) + '%');
+          upProgress(10 + p * 70, '上传文件 ' + Math.round(p * 100) + '%');
         });
       });
     }).then(function () {
-      if (state.iconData) {
-        progress(82, '上传图标…');
-        return putFile('icons/' + id + '.png', state.iconData, '上传图标 ' + name, null).catch(function () { return null; });
-      }
-    }).then(function () {
-      progress(90, '更新目录…');
+      upProgress(88, '更新资源目录…');
+      var id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      var cat = type === 'ipa' ? '应用' : '插件';
       return updateCatalog(function (d) {
         d.items.push({
           id: id, name: name, file: path, type: type, version: ver,
-          desc: desc, tags: tags, category: cat, featured: state.rec,
-          size: file.size, icon: state.iconData ? 'icons/' + id + '.png' : '',
-          downloads: 0, time: Date.now()
+          desc: desc, tags: [], category: cat, featured: false,
+          size: file.size, icon: '', downloads: 0, time: Date.now()
         });
       });
     }).then(function () {
-      progress(100, '发布成功');
+      upProgress(100, '发布成功');
       toast('已发布，所有人打开就能看到了');
+      state.uploading = false;
       setTimeout(function () {
-        resetUpload();
-        state.cat = cat;
-        state.q = '';
-        $('searchInput').value = '';
-        Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
-          b.classList.toggle('on', b.getAttribute('data-cat') === state.cat);
-        });
-        render();
-        go('home');
-      }, 700);
+        closeSheet();
+        renderHome();
+        renderSettings();
+      }, 600);
     }).catch(function (err) {
-      toast('上传失败：' + (err && err.message ? err.message : '未知错误'));
-      progress(0, '失败：' + (err && err.message ? err.message : '未知错误'));
-      $('pbarFill').style.width = '0%';
-      setBusy(false);
+      state.uploading = false;
+      $('upSubmit').disabled = false;
+      $('upSubmit').textContent = '发布到资源库';
+      var msg = err && err.message ? err.message : '未知错误';
+      sheetErr('上传失败：' + msg);
+      upProgress(0, '失败：' + msg);
     });
   }
 
+  /* ================= 管理员：资源管理 ================= */
+
+  function openAdminListSheet() {
+    var rows = state.items.slice().sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+    var body = rows.length ? rows.map(function (it) {
+      return '<div class="adm-item" data-id="' + esc(it.id) + '">' +
+        '<div class="an"><b>' + esc(it.name || '未命名') + '</b><span>' + typeLabel(it.type) + ' · v' + esc(it.version || '1.0') + ' · ' + fmtSize(it.size) + '</span></div>' +
+        '<button class="del" data-act="del-adm">删除</button>' +
+      '</div>';
+    }).join('') : '<p class="hint" style="text-align:center;padding:20px 0">还没有任何资源</p>';
+    openSheet('资源管理', '<p class="hint" style="margin-bottom:10px">共 ' + rows.length + ' 个资源。删除后文件会从服务器永久移除，所有人都无法再看到。</p>' + body);
+  }
+
   function deleteItem(item) {
-    if (!confirm('确定删除「' + item.name + '」？\n文件会从仓库永久删除，所有人都看不到了。')) return;
+    if (!window.confirm('确定删除「' + item.name + '」？\n文件会从仓库永久删除，所有人都看不到了。')) return;
     toast('正在删除…');
     ghGet(item.file).then(function (cur) {
       if (cur) return delFile(item.file, '删除 ' + item.name, cur.sha);
@@ -674,233 +803,155 @@
         d.items = d.items.filter(function (x) { return x.id !== item.id; });
       });
     }).then(function () {
-      render();
+      renderHome();
+      openAdminListSheet();
       toast('已删除');
     }).catch(function (e) {
-      toast('删除失败：' + e.message);
+      toast('删除失败：' + (e && e.message ? e.message : '未知错误'));
     });
   }
 
-  /* ---------------- 设置 ---------------- */
+  /* ================= 页面切换 ================= */
 
-  function refreshSettings() {
-    $('tokenInput').value = state.token || '';
-    refreshTokenState();
-  }
-
-  function refreshTokenState() {
-    var lamp = $('tokenLamp');
-    var txt = $('tokenStateText');
-    if (!state.token) {
-      lamp.className = 'lamp';
-      txt.textContent = '未配置 · 只能浏览和下载';
-      return;
-    }
-    lamp.className = 'lamp ok';
-    txt.textContent = '已配置 · 正在验证…';
-    verifyToken(state.token).then(function (u) {
-      lamp.className = 'lamp ok';
-      txt.textContent = '已配置 · ' + (u.login || '');
-      refreshUploadGate();
-    }).catch(function (e) {
-      lamp.className = 'lamp err';
-      txt.textContent = '凭证无效：' + e.message;
+  function go(page) {
+    state.page = page;
+    ['home', 'downloads', 'settings'].forEach(function (p) {
+      var sec = $('page-' + p);
+      if (sec) sec.hidden = (p !== page);
     });
-  }
-
-  function saveToken() {
-    var tok = $('tokenInput').value.trim();
-    if (!tok) { toast('请先粘贴 Token'); return; }
-    if (!/^(ghp_|github_pat_)/.test(tok)) { toast('Token 格式不对，应该是 ghp_ 开头'); return; }
-    toast('正在验证…');
-    verifyToken(tok).then(function (u) {
-      state.token = tok;
-      try { localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
-      refreshTokenState();
-      refreshUploadGate();
-      render();
-      toast('保存成功，欢迎 ' + (u.login || '') + '！');
-    }).catch(function (e) {
-      toast('验证失败：' + e.message);
+    Array.prototype.forEach.call(document.querySelectorAll('.tabbar .tab'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-page') === page);
     });
+    window.scrollTo(0, 0);
+    if (page === 'downloads') renderDownloads();
+    if (page === 'settings') renderSettings();
   }
 
-  function clearToken() {
-    state.token = '';
-    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-    $('tokenInput').value = '';
-    refreshTokenState();
-    refreshUploadGate();
-    render();
-    toast('已清除凭证');
-  }
-
-  /* ---------------- 轮播 ---------------- */
-
-  var slideIdx = 0, slideTimer = null;
-  function setSlide(i) {
-    slideIdx = (i + 3) % 3;
-    $('bannerTrack').style.transform = 'translateX(-' + (slideIdx * 100) + '%)';
-    Array.prototype.forEach.call(document.querySelectorAll('#bannerDots i'), function (d, idx) {
-      d.className = (idx === slideIdx) ? 'on' : '';
-    });
-  }
-  function startBanner() {
-    clearInterval(slideTimer);
-    slideTimer = setInterval(function () { setSlide(slideIdx + 1); }, 4200);
-    var bx = $('banner'), sx = 0, sy = 0, tracking = false;
-    bx.addEventListener('touchstart', function (e) {
-      tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-    }, { passive: true });
-    bx.addEventListener('touchend', function (e) {
-      if (!tracking) return; tracking = false;
-      var dx = e.changedTouches[0].clientX - sx;
-      var dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
-        setSlide(slideIdx + (dx < 0 ? 1 : -1));
-        clearInterval(slideTimer);
-        slideTimer = setInterval(function () { setSlide(slideIdx + 1); }, 4200);
-      }
-    }, { passive: true });
-  }
-
-  /* ---------------- 事件绑定 ---------------- */
+  /* ================= 事件绑定 ================= */
 
   function bind() {
-    // 底部导航
     Array.prototype.forEach.call(document.querySelectorAll('.tabbar .tab'), function (b) {
       b.addEventListener('click', function () { go(b.getAttribute('data-page')); });
     });
 
-    // 分类 tabs
-    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll('#typeTabs button'), function (b) {
       b.addEventListener('click', function () {
-        state.cat = b.getAttribute('data-cat');
-        Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (x) {
+        Array.prototype.forEach.call(document.querySelectorAll('#typeTabs button'), function (x) {
           x.classList.toggle('on', x === b);
         });
-        render();
+        state.type = b.getAttribute('data-type');
+        renderHome();
       });
     });
 
-    // 搜索
     $('searchInput').addEventListener('input', function (e) {
       state.q = e.target.value;
-      render();
+      renderHome();
     });
 
-    // 列表事件委托
     $('list').addEventListener('click', function (e) {
-      var itemEl = e.target.closest ? e.target.closest('.item') : null;
-      if (!itemEl) return;
-      var id = itemEl.getAttribute('data-id');
-      var item = state.items.filter(function (x) { return x.id === id; })[0];
-      if (!item) return;
-      var btn = e.target.closest('[data-act]');
+      var btn = e.target.closest ? e.target.closest('[data-act="dl"]') : null;
+      if (!btn) return;
+      var el = btn.closest('.item');
+      if (!el) return;
+      var id = el.getAttribute('data-id');
+      var item = state.items.filter(function (x) { return String(x.id) === id; })[0];
+      if (item) downloadItem(item, btn);
+    });
+
+    $('dlList').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!btn) return;
+      var row = btn.closest('.dlitem');
+      if (!row) return;
+      var file = row.getAttribute('data-file');
+      var d = state.downloads.filter(function (x) { return x.file === file; })[0];
+      if (!d) return;
+      var act = btn.getAttribute('data-act');
+      if (act === 'again') {
+        triggerDownload(d);
+        state.downloads = state.downloads.filter(function (x) { return x.file !== file; });
+        d.time = Date.now();
+        state.downloads.unshift(d);
+        saveDownloads();
+        toast('开始下载：' + d.name);
+      } else if (act === 'share') {
+        shareDownload(d);
+      } else if (act === 'rm') {
+        state.downloads = state.downloads.filter(function (x) { return x.file !== file; });
+        saveDownloads();
+        toast('已删除记录');
+      }
+    });
+
+    $('settingsBody').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!btn) return;
       var act = btn.getAttribute('data-act');
-      if (act === 'dl') {
-        downloadItem(item);
-      } else if (act === 'more') {
-        var open = itemEl.classList.toggle('open');
-        if (open) state.openIds[id] = true; else delete state.openIds[id];
-      } else if (act === 'copy') {
-        copyText(fileUrl(item));
-      } else if (act === 'del') {
-        deleteItem(item);
-      }
+      if (act === 'login') openLoginSheet();
+      else if (act === 'register') openRegisterSheet();
+      else if (act === 'changepwd') openChangePwdSheet();
+      else if (act === 'logout') {
+        state.acc.current = '';
+        saveAccounts();
+        renderSettings();
+        toast('已退出登录');
+      } else if (act === 'upload') openUploadSheet();
+      else if (act === 'adminlist') openAdminListSheet();
+      else if (act === 'token') openTokenSheet();
+      else if (act === 'site') window.open(SITE, '_blank');
     });
 
-    // 公告
-    $('noticeBtn').addEventListener('click', function () {
-      $('noticeSheet').hidden = false;
-      $('noticeDot').classList.add('zero');
-    });
-    $('noticeClose').addEventListener('click', function () { $('noticeSheet').hidden = true; });
-    $('noticeSheet').addEventListener('click', function (e) {
-      if (e.target === $('noticeSheet')) $('noticeSheet').hidden = true;
+    $('sheet').addEventListener('click', function (e) {
+      if (e.target === $('sheet')) closeSheet();
+      var x = e.target.closest ? e.target.closest('[data-close]') : null;
+      if (x) closeSheet();
     });
 
-    // 节点页
-    $('nodeList').addEventListener('click', function (e) {
-      var btn = e.target.closest ? e.target.closest('[data-nact]') : null;
+    $('sheetBox').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-act="del-adm"]') : null;
       if (!btn) return;
-      var id = btn.getAttribute('data-id');
-      var n = NODES.filter(function (x) { return x.id === id; })[0];
-      if (!n) return;
-      if (btn.getAttribute('data-nact') === 'test') testNode(id);
-      else copyText(n.url);
+      var row = btn.closest('.adm-item');
+      if (!row) return;
+      var id = row.getAttribute('data-id');
+      var item = state.items.filter(function (x) { return String(x.id) === id; })[0];
+      if (item) deleteItem(item);
     });
 
-    // 投稿页
-    $('goSettings').addEventListener('click', function () { go('settings'); });
-    $('dropZone').addEventListener('click', function () { $('filePicker').click(); });
-    $('filePicker').addEventListener('change', function (e) {
-      if (e.target.files && e.target.files[0]) pickFile(e.target.files[0]);
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('#fCat button'), function (b) {
-      b.addEventListener('click', function () { setSegCat(b.getAttribute('data-cat')); });
-    });
-    $('iconBtn').addEventListener('click', function () { $('iconPicker').click(); });
-    $('iconPicker').addEventListener('change', function (e) {
-      if (e.target.files && e.target.files[0]) handleIcon(e.target.files[0]);
-    });
-    $('iconClear').addEventListener('click', function () {
-      state.iconData = null;
-      $('iconPrev').textContent = '无';
-      $('iconClear').hidden = true;
-      $('iconPicker').value = '';
-    });
-    $('fRec').addEventListener('click', function () {
-      state.rec = !state.rec;
-      $('fRec').classList.toggle('on', state.rec);
-    });
-    $('submitBtn').addEventListener('click', submitUpload);
-
-    // 设置页
-    $('saveToken').addEventListener('click', saveToken);
-    $('clearToken').addEventListener('click', clearToken);
-    $('refreshBtn').addEventListener('click', function () {
-      toast('正在刷新…');
-      loadCatalog().then(function () { render(); toast('已刷新，共 ' + state.items.length + ' 个文件'); });
-    });
-    $('clearCache').addEventListener('click', function () {
-      try { localStorage.removeItem(CAT_KEY); } catch (e) {}
-      if ('caches' in window) {
-        caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
-      }
-      toast('缓存已清除');
-    });
-    $('copySite').addEventListener('click', function () { copyText(SITE); });
-
-    // 抽屉点背景关闭
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') $('noticeSheet').hidden = true;
+      if (e.key === 'Escape' && !$('sheet').hidden) closeSheet();
     });
   }
 
-  /* ---------------- 启动 ---------------- */
+  /* ================= 启动 ================= */
 
   function init() {
     try { state.token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+    state.acc = loadAccounts();
+    state.downloads = loadDownloads();
+
     bind();
-    startBanner();
-    refreshTokenState();
+    renderDownloads();
+    renderHome();
+    refreshSettingsSafe();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(function () {});
     }
 
-    // 先显示缓存，再拉最新
     try {
       var cached = localStorage.getItem(CAT_KEY);
       if (cached) {
         state.items = JSON.parse(cached) || [];
-        render();
+        renderHome();
       }
     } catch (e) {}
 
-    loadCatalog().then(function () { render(); });
+    loadCatalog().then(function () { renderHome(); });
+  }
+
+  function refreshSettingsSafe() {
+    if ($('settingsBody')) renderSettings();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
