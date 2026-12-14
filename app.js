@@ -110,23 +110,35 @@
   /* ---------------- 目录数据 ---------------- */
 
   function loadCatalog() {
-    return fetch(RAW + 'catalog.json?t=' + Date.now(), { cache: 'no-store' })
+    // 优先走 GitHub API 读取目录（实时无缓存），失败再退回 raw 地址
+    var viaApi = fetch(API + '/contents/catalog.json?t=' + Date.now(), { headers: authHeaders(), cache: 'no-store' })
       .then(function (r) {
-        if (!r.ok) throw new Error('catalog ' + r.status);
+        if (!r.ok) throw new Error('api ' + r.status);
         return r.json();
       })
-      .then(function (d) {
-        state.items = Array.isArray(d.items) ? d.items : [];
-        cacheItems();
-      })
-      .catch(function () {
-        var cached = null;
-        try { cached = localStorage.getItem(CAT_KEY); } catch (e) {}
-        if (cached) {
-          try { state.items = JSON.parse(cached); return; } catch (e) {}
-        }
-        return loadFallbackTree();
+      .then(function (j) {
+        return JSON.parse(b64ToUtf8(j.content));
       });
+
+    var viaRaw = function () {
+      return fetch(RAW + 'catalog.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('catalog ' + r.status);
+          return r.json();
+        });
+    };
+
+    return viaApi.catch(viaRaw).then(function (d) {
+      state.items = Array.isArray(d.items) ? d.items : [];
+      cacheItems();
+    }).catch(function () {
+      var cached = null;
+      try { cached = localStorage.getItem(CAT_KEY); } catch (e) {}
+      if (cached) {
+        try { state.items = JSON.parse(cached); return; } catch (e) {}
+      }
+      return loadFallbackTree();
+    });
   }
 
   function cacheItems() {
