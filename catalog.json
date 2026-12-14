@@ -1,23 +1,23 @@
 {
-  "updated": "2026-12-14T12:39:40.000Z",
+  "updated": "2026-12-14T12:50:05.000Z",
   "items": [
     {
       "id": "app-ahaofiles",
       "name": "啊豪资源库",
       "file": "files/ipa/AhaoFiles.ipa",
       "type": "ipa",
-      "version": "1.0",
-      "desc": "本资源库的安装包，安装后像 App 一样使用，支持在 App 内上传与下载 IPA / DEB / DYLIB",
+      "version": "2.0",
+      "desc": "原生 App 版资源库：首页 / 下载 / 设置，支持登录注册，管理员可上传资源，普通账号可下载并分享文件",
       "tags": [
         "官方",
         "App"
       ],
       "category": "应用",
       "featured": true,
-      "size": 543965,
+      "size": 620048,
       "icon": "icons/ahao-files.png",
       "downloads": 0,
-      "time": 1797251944051
+      "time": 1797252605158
     },
     {
       "id": "seed-wink",
