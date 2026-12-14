@@ -1,38 +1,57 @@
 {
-  "updated": "2026-12-14T12:50:05.000Z",
-  "items": [
+  "updated" : "2026-12-14T12:57:20.285Z",
+  "items" : [
     {
-      "id": "app-ahaofiles",
-      "name": "啊豪资源库",
-      "file": "files/ipa/AhaoFiles.ipa",
-      "type": "ipa",
-      "version": "2.0",
-      "desc": "原生 App 版资源库：首页 / 下载 / 设置，支持登录注册，管理员可上传资源，普通账号可下载并分享文件",
-      "tags": [
+      "id" : "app-ahaofiles",
+      "category" : "应用",
+      "file" : "files\/ipa\/AhaoFiles.ipa",
+      "version" : "2.0",
+      "featured" : true,
+      "tags" : [
         "官方",
         "App"
       ],
-      "category": "应用",
-      "featured": true,
-      "size": 620048,
-      "icon": "icons/ahao-files.png",
-      "downloads": 0,
-      "time": 1797252605158
+      "downloads" : 0,
+      "type" : "ipa",
+      "desc" : "原生 App 版资源库：首页 \/ 下载 \/ 设置，支持登录注册，管理员可上传资源，普通账号可下载并分享文件",
+      "size" : 620048,
+      "time" : 1797252605158,
+      "icon" : "icons\/ahao-files.png",
+      "name" : "啊豪资源库"
     },
     {
-      "id": "seed-wink",
-      "name": "Wink",
-      "file": "files/dylib/Wink.dylib",
-      "type": "dylib",
-      "version": "1.0",
-      "desc": "",
-      "tags": [],
-      "category": "插件",
-      "featured": false,
-      "size": 426096,
-      "icon": "",
-      "downloads": 0,
-      "time": 1797242406179
+      "id" : "seed-wink",
+      "category" : "插件",
+      "file" : "files\/dylib\/Wink.dylib",
+      "version" : "1.0",
+      "featured" : false,
+      "tags" : [
+
+      ],
+      "downloads" : 0,
+      "type" : "dylib",
+      "desc" : "",
+      "size" : 426096,
+      "time" : 1797242406179,
+      "icon" : "",
+      "name" : "Wink"
+    },
+    {
+      "id" : "f1a274a1089c85b0",
+      "category" : "插件",
+      "file" : "files\/deb\/红果.deb",
+      "version" : "1.0",
+      "featured" : false,
+      "tags" : [
+
+      ],
+      "downloads" : 0,
+      "type" : "deb",
+      "desc" : "红果净化",
+      "size" : 4977294,
+      "time" : 1797253040284,
+      "icon" : "",
+      "name" : "红果"
     }
   ]
 }
