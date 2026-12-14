@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-14T13:01:36.000Z",
+  "updated": "2026-12-14T13:04:32.000Z",
   "items": [
     {
       "id": "app-ahaofiles",
       "category": "应用",
       "file": "files/ipa/AhaoFiles.ipa",
-      "version": "2.1",
+      "version": "2.2",
       "featured": true,
       "tags": [
         "官方",
@@ -13,9 +13,9 @@
       ],
       "downloads": 0,
       "type": "ipa",
-      "desc": "原生 App 版资源库：首页 / 下载 / 设置，新增首页横幅，支持登录注册，管理员可上传资源，普通账号可下载并分享文件",
-      "size": 412823,
-      "time": 1797253296616,
+      "desc": "原生 App 版资源库：首页 / 下载 / 设置，首页横幅，支持登录注册，管理员可上传资源，普通账号可下载并分享文件",
+      "size": 412722,
+      "time": 1797253472938,
       "icon": "icons/ahao-files.png",
       "name": "Xcode"
     },
