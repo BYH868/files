@@ -1,6 +1,6 @@
 # 堆堆资源库
 
-原生 iOS 资源库 App：IPA / DEB / DYLIB 云端同步，换台设备也能下载。
+原生 iOS 资源库
 
 - 官网：https://byh868.github.io/files/
 - 下载 IPA：https://byh868.github.io/files/files/ipa/AhaoFiles.ipa
