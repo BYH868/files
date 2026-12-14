@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-14T13:50:47.000Z",
+  "updated": "2026-12-14T14:00:22.000Z",
   "items": [
     {
       "id": "app-ahaofiles",
       "category": "应用",
       "file": "files/ipa/AhaoFiles.ipa",
-      "version": "2.9",
+      "version": "3.0",
       "featured": true,
       "tags": [
         "官方",
@@ -14,8 +14,8 @@
       "downloads": 0,
       "type": "ipa",
       "desc": "堆堆资源库：原生 App 版资源库，悬浮液态毛玻璃底栏（iOS 26 自动启用原生玻璃材质，低版本高拟真玻璃光泽+折射彩边），可点击/拖动/滑动切换，首页默认全屏，后台可开关横幅，支持自定义头像、聊天室、分级权限与超强权限改全局文字",
-      "size": 580884,
-      "time": 1797256247256,
+      "size": 580886,
+      "time": 1797256822519,
       "icon": "icons/ahao-files.png",
       "name": "Xcode"
     },
