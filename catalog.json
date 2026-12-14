@@ -1,0 +1,20 @@
+{
+  "updated": "2026-12-14T18:58:00.000Z",
+  "items": [
+    {
+      "id": "seed-wink",
+      "name": "Wink",
+      "file": "files/dylib/Wink.dylib",
+      "type": "dylib",
+      "version": "1.0",
+      "desc": "",
+      "tags": [],
+      "category": "插件",
+      "featured": false,
+      "size": 426096,
+      "icon": "",
+      "downloads": 0,
+      "time": 1797242406179
+    }
+  ]
+}

@@ -1,13 +1,13 @@
 {
-  "name": "啊豪的文件仓库",
-  "short_name": "文件仓库",
-  "description": "啊豪的个人文件仓库 · IPA / DEB / DYLIB",
+  "name": "啊豪资源库",
+  "short_name": "资源库",
+  "description": "啊豪的资源库 · IPA / DEB / DYLIB 下载与投稿",
   "start_url": "/files/",
   "scope": "/files/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f5f5f7",
-  "theme_color": "#0a84ff",
+  "background_color": "#f4f4f6",
+  "theme_color": "#6c5ce7",
   "lang": "zh-CN",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
