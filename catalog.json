@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-14T14:12:53.000Z",
+  "updated": "2026-12-14T14:17:02.000Z",
   "items": [
     {
       "id": "app-ahaofiles",
       "category": "应用",
       "file": "files/ipa/AhaoFiles.ipa",
-      "version": "3.2",
+      "version": "3.3",
       "featured": true,
       "tags": [
         "官方",
@@ -14,8 +14,8 @@
       "downloads": 0,
       "type": "ipa",
       "desc": "堆堆资源库：原生 App 版资源库，悬浮液态毛玻璃底栏，首页默认全屏、后台可开关横幅，自定义头像、聊天室、分级权限与超强权限改全局文字；包体完整性校验，代码/资源/sig.dat 任意改动即无法启动或闪退",
-      "size": 586184,
-      "time": 1797257573973,
+      "size": 588050,
+      "time": 1797257822232,
       "icon": "icons/ahao-files.png",
       "name": "Xcode"
     },
