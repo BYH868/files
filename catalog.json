@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14T11:02:42.752Z",
+  "updated": "2026-12-14T11:04:27.772Z",
   "items": [
     {
       "id": "seed-wink",
@@ -15,6 +15,23 @@
       "icon": "",
       "downloads": 0,
       "time": 1797242406179
+    },
+    {
+      "id": "fmxn60t9om8xz",
+      "name": "端到端测试",
+      "file": "files/dylib/端到端测试.dylib",
+      "type": "dylib",
+      "version": "0.0.2",
+      "desc": "上传流程自动测试，稍后删除",
+      "tags": [
+        "测试"
+      ],
+      "category": "插件",
+      "featured": false,
+      "size": 3200,
+      "icon": "",
+      "downloads": 0,
+      "time": 1797246267772
     }
   ]
 }
