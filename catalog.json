@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-14T13:17:49.000Z",
+  "updated": "2026-12-14T13:26:24.000Z",
   "items": [
     {
       "id": "app-ahaofiles",
       "category": "应用",
       "file": "files/ipa/AhaoFiles.ipa",
-      "version": "2.4",
+      "version": "2.5",
       "featured": true,
       "tags": [
         "官方",
@@ -13,9 +13,9 @@
       ],
       "downloads": 0,
       "type": "ipa",
-      "desc": "原生 App 版资源库：首页 / 下载 / 设置，支持名字与用户名分开、自定义头像；管理员可查看全部账号并封禁/解封，普通账号仅可下载并分享文件",
-      "size": 499074,
-      "time": 1797254269280,
+      "desc": "原生 App 版资源库：首页 / 下载 / 聊天室 / 设置，支持自定义头像、聊天室、管理员定制横幅、分级权限管理（上传/资源/账户/横幅/聊天），普通账号仅可下载分享与聊天",
+      "size": 541127,
+      "time": 1797254784137,
       "icon": "icons/ahao-files.png",
       "name": "Xcode"
     },
