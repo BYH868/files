@@ -15,23 +15,6 @@
       "icon": "",
       "downloads": 0,
       "time": 1797242406179
-    },
-    {
-      "id": "fmxn5yk8nmna1",
-      "name": "端到端测试",
-      "file": "files/dylib/端到端测试.dylib",
-      "type": "dylib",
-      "version": "0.0.1",
-      "desc": "上传流程自动测试，稍后会删除",
-      "tags": [
-        "测试"
-      ],
-      "category": "插件",
-      "featured": false,
-      "size": 3800,
-      "icon": "",
-      "downloads": 0,
-      "time": 1797246162752
     }
   ]
 }
