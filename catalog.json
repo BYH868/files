@@ -1,38 +1,57 @@
 {
-  "updated": "2026-12-14T14:17:02.000Z",
-  "items": [
+  "updated" : "2026-12-14T14:34:27.834Z",
+  "items" : [
     {
-      "id": "app-ahaofiles",
-      "category": "应用",
-      "file": "files/ipa/AhaoFiles-3.3.ipa",
-      "version": "3.3",
-      "featured": true,
-      "tags": [
+      "id" : "app-ahaofiles",
+      "category" : "应用",
+      "file" : "files\/ipa\/AhaoFiles-3.3.ipa",
+      "version" : "3.3",
+      "featured" : true,
+      "tags" : [
         "官方",
         "App"
       ],
-      "downloads": 0,
-      "type": "ipa",
-      "desc": "堆堆资源库：原生 App 版资源库，悬浮液态毛玻璃底栏，首页默认全屏、后台可开关横幅，自定义头像、聊天室、分级权限与超强权限改全局文字；包体完整性校验，代码/资源/sig.dat 任意改动即无法启动或闪退",
-      "size": 588050,
-      "time": 1797257822232,
-      "icon": "icons/ahao-files.png",
-      "name": "Xcode"
+      "downloads" : 0,
+      "type" : "ipa",
+      "desc" : "堆堆资源库：原生 App 版资源库，悬浮液态毛玻璃底栏，首页默认全屏、后台可开关横幅，自定义头像、聊天室、分级权限与超强权限改全局文字；包体完整性校验，代码\/资源\/sig.dat 任意改动即无法启动或闪退",
+      "size" : 588050,
+      "time" : 1797257822232,
+      "icon" : "icons\/ahao-files.png",
+      "name" : "Xcode"
     },
     {
-      "id": "f1a274a1089c85b0",
-      "category": "插件",
-      "file": "files/deb/红果.deb",
-      "version": "1.0",
-      "featured": false,
-      "tags": [],
-      "downloads": 0,
-      "type": "deb",
-      "desc": "红果净化",
-      "size": 4977294,
-      "time": 1797253040284,
-      "icon": "",
-      "name": "红果"
+      "id" : "f1a274a1089c85b0",
+      "category" : "插件",
+      "file" : "files\/deb\/红果.deb",
+      "version" : "1.0",
+      "featured" : false,
+      "tags" : [
+
+      ],
+      "downloads" : 0,
+      "type" : "deb",
+      "desc" : "红果净化",
+      "size" : 4977294,
+      "time" : 1797253040284,
+      "icon" : "",
+      "name" : "红果"
+    },
+    {
+      "id" : "f1a274f9f47981c2",
+      "category" : "插件",
+      "file" : "files\/dylib\/Wink.dylib",
+      "version" : "1.0",
+      "featured" : false,
+      "tags" : [
+
+      ],
+      "downloads" : 0,
+      "type" : "dylib",
+      "desc" : "Wink破解版",
+      "size" : 426096,
+      "time" : 1797258867833,
+      "icon" : "",
+      "name" : "Wink"
     }
   ]
 }
