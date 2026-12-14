@@ -1,0 +1,30 @@
+{
+  "title": "堆堆资源库",
+  "accent": "#6C5CE7",
+  "tabs": [
+    {
+      "title": "首页",
+      "icon": "house",
+      "selectedIcon": "house.fill"
+    },
+    {
+      "title": "下载",
+      "icon": "arrow.down.circle",
+      "selectedIcon": "arrow.down.circle.fill"
+    },
+    {
+      "title": "聊天室",
+      "icon": "bubble.left.and.bubble.right",
+      "selectedIcon": "bubble.left.and.bubble.right.fill"
+    },
+    {
+      "title": "设置",
+      "icon": "gearshape",
+      "selectedIcon": "gearshape.fill"
+    }
+  ],
+  "notice": "",
+  "texts": {},
+  "pages": [],
+  "entries": []
+}
