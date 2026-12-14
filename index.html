@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a84ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="文件仓库">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>啊豪的文件仓库</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f5f5f7; --card:#fff; --text:#1d1d1f; --sub:#6e6e73; --line:rgba(0,0,0,.09);
+  --a1:#0a84ff; --a2:#5e5ce6; --green:#1c9c4c; --red:#e0342c; --orange:#e08a00;
+  --soft:rgba(10,132,255,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0a0a0c;--card:#171719;--text:#f5f5f7;--sub:#a1a1a6;--line:rgba(255,255,255,.11);
+  --green:#34d268;--red:#ff5c52;--orange:#ffb340;--soft:rgba(10,132,255,.18)}
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px calc(120px + env(safe-area-inset-bottom,0px))}
+
+/* header */
+header{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
+.avatar{width:46px;height:46px;border-radius:13px;flex:0 0 auto;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.titles{flex:1;min-width:0}
+.titles h1{font-size:19px;letter-spacing:-.01em;line-height:1.3}
+.titles p{font-size:12.5px;color:var(--sub);margin-top:1px}
+.iconbtn{
+  width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);
+  color:var(--text);display:grid;place-items:center;font-size:17px;cursor:pointer;flex:0 0 auto;
+  transition:transform .12s;
+}
+.iconbtn:active{transform:scale(.93)}
+
+.banner{
+  display:flex;align-items:center;gap:10px;background:var(--soft);
+  border:1px solid rgba(10,132,255,.25);border-radius:13px;padding:10px 14px;margin-bottom:14px;
+  font-size:13.5px;color:var(--text);
+}
+.banner span{flex:1}
+.banner button{
+  border:none;background:var(--a1);color:#fff;border-radius:9px;padding:7px 14px;
+  font-size:13px;font-weight:600;cursor:pointer;flex:0 0 auto;
+}
+
+/* search + chips */
+.search{
+  display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+  border-radius:13px;padding:0 14px;margin-bottom:12px;
+}
+.search input{
+  flex:1;border:none;outline:none;background:transparent;color:var(--text);
+  font-size:15px;padding:12px 0;font-family:inherit;
+}
+.search .si{color:var(--sub);font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  border:1px solid var(--line);background:var(--card);color:var(--sub);
+  border-radius:999px;padding:7px 16px;font-size:13.5px;font-weight:600;
+  white-space:nowrap;cursor:pointer;flex:0 0 auto;font-family:inherit;
+}
+.chip.active{background:var(--a1);border-color:transparent;color:#fff}
+
+/* file list */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{
+  display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-radius:15px;padding:12px 14px;
+}
+.badge{
+  width:44px;height:44px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;
+  font-size:11.5px;font-weight:800;letter-spacing:.02em;color:#fff;
+}
+.badge.ipa{background:linear-gradient(135deg,#ff9f0a,#ff6b22)}
+.badge.deb{background:linear-gradient(135deg,#0a84ff,#5e5ce6)}
+.badge.dylib{background:linear-gradient(135deg,#bf5af2,#7d3cf0)}
+.badge.other{background:linear-gradient(135deg,#8e8e93,#636366)}
+.meta{flex:1;min-width:0}
+.name{font-size:14.5px;font-weight:600;word-break:break-all;line-height:1.35}
+.sub{font-size:12px;color:var(--sub);margin-top:2px}
+.acts{display:flex;gap:6px;flex:0 0 auto}
+.act{
+  border:1px solid var(--line);background:transparent;color:var(--text);border-radius:9px;
+  padding:7px 11px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;
+  white-space:nowrap;
+}
+.act.dl{background:var(--a1);border-color:transparent;color:#fff;text-decoration:none;display:inline-block}
+.act.del{color:var(--red);border-color:rgba(224,52,44,.3)}
+.act:active{transform:scale(.95)}
+@media (max-width:480px){
+  .item{flex-wrap:wrap}
+  .meta{flex:1;min-width:0}
+  .acts{width:100%;justify-content:flex-end;margin-top:2px}
+  .act{padding:6px 14px}
+}
+
+.empty{text-align:center;padding:56px 20px;color:var(--sub)}
+.empty .big{font-size:42px;margin-bottom:10px;opacity:.5}
+.empty p{font-size:14px}
+
+/* fab */
+.fab{
+  position:fixed;right:18px;bottom:calc(24px + env(safe-area-inset-bottom,0px));
+  height:54px;padding:0 22px;border-radius:27px;border:none;background:linear-gradient(135deg,var(--a1),var(--a2));
+  color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;
+  box-shadow:0 10px 26px -8px rgba(10,132,255,.65);display:flex;align-items:center;gap:7px;z-index:40;
+}
+.fab:active{transform:scale(.95)}
+
+/* modal */
+.mask{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+@media (min-width:700px){.mask{align-items:center}}
+.sheet{
+  width:100%;max-width:520px;max-height:86vh;overflow-y:auto;background:var(--card);
+  border-radius:22px;padding:22px 22px 20px;border:1px solid var(--line);
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.5);
+}
+.sheet h2{font-size:18px;margin-bottom:6px}
+.sheet .hint{font-size:13px;color:var(--sub);margin-bottom:14px;line-height:1.6}
+.sheet input[type=password],.sheet input[type=text]{
+  width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);
+  border-radius:11px;padding:12px 14px;font-size:14px;font-family:ui-monospace,Menlo,monospace;
+  outline:none;
+}
+.sheet .row{display:flex;gap:8px;margin-top:14px}
+.btn{
+  flex:1;border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;
+  font-family:inherit;cursor:pointer;
+}
+.btn.primary{background:var(--a1);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.danger{background:rgba(224,52,44,.12);color:var(--red)}
+.btn:active{transform:scale(.97)}
+.guide{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px;line-height:1.8}
+.guide b{color:var(--text)}
+.guide code{font-family:ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px;font-size:12px}
+.saved{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--sub)}
+.saved .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.saved .dot.off{background:var(--sub)}
+
+/* upload progress panel */
+.upmask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.upbox{width:100%;max-width:440px;background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line);max-height:76vh;overflow-y:auto}
+.upbox h3{font-size:16px;margin-bottom:12px}
+.upitem{margin-bottom:14px}
+.upitem .un{font-size:13.5px;font-weight:600;word-break:break-all;margin-bottom:5px;display:flex;justify-content:space-between;gap:10px}
+.upitem .us{font-size:12px;color:var(--sub);flex:0 0 auto}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--a1);border-radius:4px;transition:width .2s}
+.bar.ok i{background:var(--green)}
+.bar.err i{background:var(--red)}
+.umerr{font-size:12px;color:var(--red);margin-top:4px;word-break:break-word}
+.updone{margin-top:16px}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(92px + env(safe-area-inset-bottom,0px));
+  background:rgba(30,30,32,.94);color:#fff;font-size:13.5px;
+  padding:10px 18px;border-radius:12px;z-index:90;max-width:86vw;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.toast.show{opacity:1}
+footer{text-align:center;color:var(--sub);font-size:12px;margin-top:28px;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="avatar" src="icon-192.png" alt="">
+    <div class="titles">
+      <h1>啊豪的文件仓库</h1>
+      <p id="stats">加载中…</p>
+    </div>
+    <button class="iconbtn" id="refreshBtn" title="刷新" aria-label="刷新">↻</button>
+    <button class="iconbtn" id="settingsBtn" title="设置" aria-label="设置">⚙</button>
+  </header>
+
+  <div class="banner" id="tokenHint" hidden>
+    <span>浏览、下载不需要登录；上传需要先配置 GitHub Token。</span>
+    <button id="hintSetBtn">去设置</button>
+  </div>
+
+  <div class="search">
+    <span class="si">🔍</span>
+    <input id="q" type="search" placeholder="搜索文件名" autocomplete="off">
+  </div>
+
+  <div class="chips" id="chips">
+    <button class="chip active" data-cat="all">全部</button>
+    <button class="chip" data-cat="ipa">IPA</button>
+    <button class="chip" data-cat="deb">DEB</button>
+    <button class="chip" data-cat="dylib">DYLIB</button>
+    <button class="chip" data-cat="other">其他</button>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <div class="empty" id="empty" hidden>
+    <div class="big">📦</div>
+    <p>还没有文件</p>
+    <p style="font-size:13px;margin-top:4px">点击右下角「上传」把 IPA / DEB / DYLIB 放进来</p>
+  </div>
+
+  <footer>托管于 GitHub · 用 Safari「添加到主屏幕」当 App 用</footer>
+</div>
+
+<button class="fab" id="uploadBtn"><span style="font-size:20px;line-height:1">＋</span>上传</button>
+<input type="file" id="picker" multiple hidden>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var OWNER = 'BYH868', REPO = 'files', BRANCH = 'main';
+  var TOKEN_KEY = 'ahao_files_token';
+  var token = localStorage.getItem(TOKEN_KEY) || '';
+  var files = [], cat = 'all', query = '';
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ---------- helpers ----------
+  function fmtSize(n){
+    if (!n && n !== 0) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n/1048576).toFixed(1) + ' MB';
+    return (n/1073741824).toFixed(2) + ' GB';
+  }
+  function encPath(p){
+    return p.split('/').map(encodeURIComponent).join('/');
+  }
+  function downloadUrl(f){
+    return 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BRANCH + '/' + encPath(f.path);
+  }
+  function toast(msg, ms){
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._tm); toast._tm = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+  }
+
+  // ---------- GitHub API ----------
+  function api(path, opts){
+    opts = opts || {};
+    var headers = {'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    if (opts.headers) { for (var k in opts.headers) headers[k] = opts.headers[k]; }
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    opts.headers = headers;
+    return fetch('https://api.github.com' + path, opts).then(function(res){
+      if (res.status === 204) return null;
+      return res.json().catch(function(){ return null; }).then(function(data){
+        if (!res.ok) {
+          var msg = (data && data.message) || ('请求失败 (' + res.status + ')');
+          if (res.status === 401) msg = 'Token 无效或已过期，请到设置里重新填写';
+          if (res.status === 403) msg = '没有权限：' + msg;
+          var err = new Error(msg); err.status = res.status; throw err;
+        }
+        return data;
+      });
+    });
+  }
+
+  function loadFiles(showToast){
+    $('stats').textContent = '正在读取文件列表…';
+    return api('/repos/' + OWNER + '/' + REPO + '/git/trees/' + BRANCH + '?recursive=1')
+      .then(function(data){
+        var tree = (data && data.tree) || [];
+        files = tree.filter(function(t){
+          return t.type === 'blob' && t.path.indexOf('files/') === 0;
+        }).map(function(t){
+          var parts = t.path.split('/');
+          var name = parts[parts.length - 1];
+          var ext = name.lastIndexOf('.') >= 0 ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+          var c = 'other';
+          if (ext === 'ipa') c = 'ipa';
+          else if (ext === 'deb') c = 'deb';
+          else if (ext === 'dylib') c = 'dylib';
+          return { path: t.path, name: name, size: t.size || 0, sha: t.sha, ext: ext, cat: c };
+        });
+        files.sort(function(a,b){ return a.name.localeCompare(b.name, 'zh'); });
+        render();
+        if (showToast) toast('已刷新');
+      })
+      .catch(function(e){
+        $('stats').textContent = '读取失败';
+        $('list').innerHTML = '';
+        $('empty').hidden = false;
+        $('empty').querySelector('p').textContent = '读取失败：' + e.message;
+        $('empty').querySelectorAll('p')[1].textContent = '检查网络后点右上角 ↻ 重试';
+      });
+  }
+
+  // ---------- render ----------
+  function render(){
+    var list = $('list');
+    list.innerHTML = '';
+    var q = query.trim().toLowerCase();
+    var shown = files.filter(function(f){
+      if (cat !== 'all' && f.cat !== cat) return false;
+      if (q && f.name.toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var total = files.reduce(function(s,f){ return s + (f.size||0); }, 0);
+    $('stats').textContent = files.length + ' 个文件 · 共 ' + fmtSize(total);
+    $('empty').hidden = shown.length > 0;
+    if (shown.length === 0 && files.length > 0) {
+      $('empty').querySelector('p').textContent = '没有匹配的文件';
+      $('empty').querySelectorAll('p')[1].textContent = '换个关键词或分类试试';
+    } else if (files.length === 0) {
+      $('empty').querySelector('p').textContent = '还没有文件';
+      $('empty').querySelectorAll('p')[1].textContent = '点击右下角「上传」把 IPA / DEB / DYLIB 放进来';
+    }
+    if (shown.length === 0) return;
+
+    shown.forEach(function(f){
+      var item = document.createElement('div'); item.className = 'item';
+      var badge = document.createElement('div');
+      badge.className = 'badge ' + f.cat;
+      badge.textContent = f.cat === 'ipa' ? 'IPA' : f.cat === 'deb' ? 'DEB' : f.cat === 'dylib' ? 'DYL' : (f.ext || 'FILE').toUpperCase().slice(0,4);
+
+      var meta = document.createElement('div'); meta.className = 'meta';
+      var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = f.name;
+      var sub = document.createElement('div'); sub.className = 'sub';
+      sub.textContent = fmtSize(f.size) + ' · ' + f.path.replace(/^files\//,'');
+      meta.appendChild(nm); meta.appendChild(sub);
+
+      var acts = document.createElement('div'); acts.className = 'acts';
+      var dl = document.createElement('a');
+      dl.className = 'act dl'; dl.textContent = '下载'; dl.href = downloadUrl(f); dl.target = '_blank'; dl.rel = 'noopener';
+      dl.setAttribute('download', f.name);
+      acts.appendChild(dl);
+
+      var copy = document.createElement('button');
+      copy.className = 'act'; copy.textContent = '复制'; copy.title = '复制下载链接';
+      copy.addEventListener('click', function(){
+        var url = downloadUrl(f);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function(){ toast('链接已复制'); }, function(){ fallbackCopy(url); });
+        } else fallbackCopy(url);
+      });
+      acts.appendChild(copy);
+
+      var del = document.createElement('button');
+      del.className = 'act del'; del.textContent = '删';
+      del.addEventListener('click', function(){ onDelete(f); });
+      acts.appendChild(del);
+
+      item.appendChild(badge); item.appendChild(meta); item.appendChild(acts);
+      list.appendChild(item);
+    });
+  }
+
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea'); ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('链接已复制'); } catch(e){ toast('复制失败'); }
+    document.body.removeChild(ta);
+  }
+
+  // ---------- token ----------
+  function updateTokenHint(){
+    $('tokenHint').hidden = !!token;
+  }
+  function openSettings(){
+    var mask = document.createElement('div'); mask.className = 'mask';
+    mask.innerHTML =
+      '<div class="sheet">' +
+        '<h2>设置</h2>' +
+        '<div class="hint">浏览和下载文件不需要登录。要上传或删除文件，需要填一个 GitHub Token（只保存在这台设备的浏览器里）。</div>' +
+        '<input id="tokInput" type="password" placeholder="ghp_ 开头的 Token" value="' + (token ? token : '') + '" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+        '<div class="saved"><span class="dot ' + (token ? '' : 'off') + '"></span><span id="tokState">' + (token ? '已保存 Token' : '尚未填写 Token') + '</span></div>' +
+        '<div class="row">' +
+          '<button class="btn ghost" id="tokCancel">取消</button>' +
+          '<button class="btn primary" id="tokSave">保存</button>' +
+        '</div>' +
+        '<div class="guide">' +
+          '<b>怎么生成 Token（iPad 上操作）：</b><br>' +
+          '1. Safari 打开 <code>github.com</code> 并登录<br>' +
+          '2. 头像 → <b>Settings</b> → 最下面 <b>Developer settings</b><br>' +
+          '3. <b>Personal access tokens</b> → <b>Tokens (classic)</b> → <b>Generate new token (classic)</b><br>' +
+          '4. Note 随便填（如 ipad），Expiration 选 90 天，勾选 <b>repo</b><br>' +
+          '5. 点 Generate，复制 <code>ghp_</code> 开头的字符串，粘贴到上面' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+    var close = function(){ document.body.removeChild(mask); };
+    mask.addEventListener('click', function(e){ if (e.target === mask) close(); });
+    $('tokCancel').addEventListener('click', close);
+    $('tokSave').addEventListener('click', function(){
+      var v = $('tokInput').value.trim();
+      if (!v) { token = ''; localStorage.removeItem(TOKEN_KEY); updateTokenHint(); close(); toast('已清除 Token'); return; }
+      $('tokSave').textContent = '验证中…';
+      token = v;
+      api('/user').then(function(u){
+        localStorage.setItem(TOKEN_KEY, v);
+        updateTokenHint();
+        close();
+        toast('Token 有效：' + (u.login || ''));
+      }).catch(function(e){
+        token = localStorage.getItem(TOKEN_KEY) || '';
+        $('tokSave').textContent = '保存';
+        toast(e.message || 'Token 无效');
+      });
+    });
+  }
+
+  // ---------- upload ----------
+  function catOf(name){
+    var i = name.lastIndexOf('.');
+    var ext = i >= 0 ? name.slice(i + 1).toLowerCase() : '';
+    if (ext === 'ipa') return {cat:'ipa', ext:ext};
+    if (ext === 'deb') return {cat:'deb', ext:ext};
+    if (ext === 'dylib') return {cat:'dylib', ext:ext};
+    return {cat:'other', ext:ext};
+  }
+
+  function readBase64(file){
+    return new Promise(function(resolve, reject){
+      var r = new FileReader();
+      r.onload = function(){
+        var s = String(r.result || '');
+        var i = s.indexOf(',');
+        resolve(i >= 0 ? s.slice(i + 1) : s);
+      };
+      r.onerror = function(){ reject(new Error('读取文件失败')); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function putFile(path, payload, onProgress){
+    return new Promise(function(resolve, reject){
+      var xhr = new XMLHttpRequest();
+      xhr.open('PUT', 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + encPath(path));
+      xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+      xhr.setRequestHeader('Accept', 'application/vnd.github+json');
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      if (xhr.upload) {
+        xhr.upload.onprogress = function(e){
+          if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+        };
+      }
+      xhr.onload = function(){
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch(e){}
+        if (xhr.status >= 200 && xhr.status < 300) { if (onProgress) onProgress(1); resolve(data); }
+        else {
+          var msg = (data && data.message) || ('上传失败 (' + xhr.status + ')');
+          if (xhr.status === 401) msg = 'Token 无效或已过期';
+          if (xhr.status === 403) msg = '没有权限上传';
+          if (xhr.status === 413) msg = '文件太大（GitHub 单文件上限 100MB）';
+          reject(new Error(msg));
+        }
+      };
+      xhr.onerror = function(){ reject(new Error('网络错误，请检查连接')); };
+      xhr.send(JSON.stringify(payload));
+    });
+  }
+
+  // GitHub 接口单文件上限 100MB，且内容要 base64 编码（体积 ×1.33），留足余量
+  var MAX_SIZE = 70 * 1024 * 1024;
+
+  function startUpload(fileList){
+    if (!token) { toast('请先配置 GitHub Token'); openSettings(); return; }
+    var arr = Array.prototype.slice.call(fileList || []);
+    if (!arr.length) return;
+
+    var box = document.createElement('div'); box.className = 'upmask';
+    box.innerHTML = '<div class="upbox"><h3>上传到仓库</h3><div id="upItems"></div>' +
+      '<div class="updone" id="upDone" hidden><button class="btn primary" id="upClose">完成</button></div></div>';
+    document.body.appendChild(box);
+    var itemsEl = $('upItems');
+    var done = 0, okCount = 0, failCount = 0;
+
+    var rows = arr.map(function(file){
+      var row = document.createElement('div'); row.className = 'upitem';
+      row.innerHTML = '<div class="un"><span>' + file.name.replace(/</g,'&lt;') + '</span><span class="us">' + fmtSize(file.size) + '</span></div>' +
+        '<div class="bar"><i></i></div><div class="umerr" hidden></div>';
+      itemsEl.appendChild(row);
+      return { file: file, row: row };
+    });
+
+    function finish(){
+      if (done < rows.length) return;
+      $('upDone').hidden = false;
+      $('upClose').addEventListener('click', function(){
+        document.body.removeChild(box);
+        loadFiles();
+      });
+      if (okCount) toast('上传完成：' + okCount + ' 个成功' + (failCount ? '，' + failCount + ' 个失败' : ''));
+    }
+
+    function next(i){
+      if (i >= rows.length) { finish(); return; }
+      var it = rows[i], file = it.file;
+      var bar = it.row.querySelector('.bar'), fill = bar.querySelector('i');
+      var errEl = it.row.querySelector('.umerr');
+      var c = catOf(file.name);
+
+      if (file.size > MAX_SIZE) {
+        bar.classList.add('err'); fill.style.width = '100%';
+        errEl.textContent = '文件超过 70MB，GitHub 接口传不了（上限 100MB 且要 base64 编码）'; errEl.hidden = false;
+        failCount++; done++; next(i + 1); return;
+      }
+
+      var path = 'files/' + c.cat + '/' + file.name;
+      var existing = null;
+      for (var k = 0; k < files.length; k++) { if (files[k].path === path) { existing = files[k]; break; } }
+
+      fill.style.width = '2%';
+      readBase64(file).then(function(b64){
+        var payload = { message: '上传 ' + file.name, content: b64, branch: BRANCH };
+        if (existing) payload.sha = existing.sha;
+        return putFile(path, payload, function(p){
+          fill.style.width = Math.max(2, Math.round(p * 100)) + '%';
+        });
+      }).then(function(){
+        bar.classList.add('ok'); fill.style.width = '100%';
+        it.row.querySelector('.us').textContent = '完成';
+        okCount++; done++; next(i + 1);
+      }).catch(function(e){
+        bar.classList.add('err'); fill.style.width = '100%';
+        errEl.textContent = (e && e.message) || '上传失败'; errEl.hidden = false;
+        it.row.querySelector('.us').textContent = '失败';
+        failCount++; done++; next(i + 1);
+      });
+    }
+
+    next(0);
+  }
+
+  // ---------- delete ----------
+  function onDelete(f){
+    if (!token) { toast('删除需要先配置 Token'); openSettings(); return; }
+    if (!confirm('确定删除「' + f.name + '」？删除后无法恢复。')) return;
+    api('/repos/' + OWNER + '/' + REPO + '/contents/' + encPath(f.path), {
+      method: 'DELETE',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ message: '删除 ' + f.name, sha: f.sha, branch: BRANCH })
+    }).then(function(){
+      toast('已删除');
+      return loadFiles();
+    }).catch(function(e){
+      toast('删除失败：' + e.message);
+    });
+  }
+
+  // ---------- events ----------
+  $('settingsBtn').addEventListener('click', openSettings);
+  $('hintSetBtn').addEventListener('click', openSettings);
+  $('refreshBtn').addEventListener('click', function(){ loadFiles(true); });
+
+  $('chips').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if (!b) return;
+    var all = $('chips').querySelectorAll('.chip');
+    for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+    b.classList.add('active');
+    cat = b.getAttribute('data-cat');
+    render();
+  });
+
+  $('q').addEventListener('input', function(){ query = this.value; render(); });
+
+  $('uploadBtn').addEventListener('click', function(){
+    if (!token) { openSettings(); return; }
+    $('picker').value = '';
+    $('picker').click();
+  });
+  $('picker').addEventListener('change', function(){ startUpload(this.files); });
+
+  // drag & drop (iPad Safari 支持从文件 App 拖入)
+  document.addEventListener('dragover', function(e){ e.preventDefault(); });
+  document.addEventListener('drop', function(e){
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) startUpload(e.dataTransfer.files);
+  });
+
+  // ---------- init ----------
+  updateTokenHint();
+  loadFiles(false);
+
+  // service worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('./sw.js').catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
