@@ -1,40 +1,38 @@
 {
-  "updated" : "2026-12-14T13:10:55.063Z",
-  "items" : [
+  "updated": "2026-12-14T13:12:36.000Z",
+  "items": [
     {
-      "id" : "app-ahaofiles",
-      "category" : "应用",
-      "file" : "files\/ipa\/AhaoFiles.ipa",
-      "version" : "2.2",
-      "featured" : true,
-      "tags" : [
+      "id": "app-ahaofiles",
+      "category": "应用",
+      "file": "files/ipa/AhaoFiles.ipa",
+      "version": "2.3",
+      "featured": true,
+      "tags": [
         "官方",
         "App"
       ],
-      "downloads" : 0,
-      "type" : "ipa",
-      "desc" : "原生 App 版资源库：首页 \/ 下载 \/ 设置，首页横幅，支持登录注册，管理员可上传资源，普通账号可下载并分享文件",
-      "size" : 412722,
-      "time" : 1797253472938,
-      "icon" : "icons\/ahao-files.png",
-      "name" : "Xcode"
+      "downloads": 0,
+      "type": "ipa",
+      "desc": "原生 App 版资源库：首页 / 下载 / 设置，首页横幅；支持登录注册、自定义头像；管理员可在后台查看全部账号并封禁/解封，普通账号仅可下载并分享文件",
+      "size": 434873,
+      "time": 1797253956795,
+      "icon": "icons/ahao-files.png",
+      "name": "Xcode"
     },
     {
-      "id" : "f1a274a1089c85b0",
-      "category" : "插件",
-      "file" : "files\/deb\/红果.deb",
-      "version" : "1.0",
-      "featured" : false,
-      "tags" : [
-
-      ],
-      "downloads" : 0,
-      "type" : "deb",
-      "desc" : "红果净化",
-      "size" : 4977294,
-      "time" : 1797253040284,
-      "icon" : "",
-      "name" : "红果"
+      "id": "f1a274a1089c85b0",
+      "category": "插件",
+      "file": "files/deb/红果.deb",
+      "version": "1.0",
+      "featured": false,
+      "tags": [],
+      "downloads": 0,
+      "type": "deb",
+      "desc": "红果净化",
+      "size": 4977294,
+      "time": 1797253040284,
+      "icon": "",
+      "name": "红果"
     }
   ]
 }
