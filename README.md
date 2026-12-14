@@ -1,12 +1,12 @@
-# 啊豪资源库
+# 堆堆资源库
 
-与原生 App 同步界面的 PWA：首页 / 下载 / 设置 三个标签，支持登录注册与管理员上传。
+原生 iOS 资源库 App：IPA / DEB / DYLIB 云端同步，换台设备也能下载。
 
-- 网页：https://byh868.github.io/files/
-- 文件目录：`files/ipa/`、`files/deb/`、`files/dylib/`
+- 官网：https://byh868.github.io/files/
+- 下载 IPA：https://byh868.github.io/files/files/ipa/AhaoFiles.ipa
+- Sileo 源：https://byh868.github.io/repo/
+- 资源目录：`files/ipa/`、`files/deb/`、`files/dylib/`
 - 目录索引：`catalog.json`（名称、版本、描述、图标、下载量）
-- 横幅：`banners/home.jpg`
-- 管理员账号：`ahao` / 默认密码 `ahao888`（保存在本机浏览器，可修改）
-- 普通账号只能下载和保存文件；管理员登录并配置 GitHub Token 后可上传、删除资源
+- 管理员账号：`ahao`（密码可在 App 内修改）
 
-用 Safari 打开网页 → 分享 → 添加到主屏幕，即可当独立 App 使用。
+功能：悬浮液态玻璃底栏、首页 / 下载 / 聊天室 / 设置、自定义头像与昵称、管理员横幅管理、分级权限、超强权限修改全局文字、包体完整性校验（改动即无法启动）。
