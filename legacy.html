@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="啊豪资源库">
+<title>啊豪资源库</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 首页 ================= -->
+  <section class="page" id="page-home">
+    <header class="nav"><h1>啊豪资源库</h1></header>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="搜索应用 / deb / dylib" autocomplete="off">
+    </div>
+
+    <div class="banner">
+      <img src="banners/home.jpg" alt="横幅" draggable="false">
+    </div>
+
+    <nav class="seg" id="typeTabs">
+      <button data-type="ipa" class="on">应用</button>
+      <button data-type="deb">deb</button>
+      <button data-type="dylib">dylib</button>
+    </nav>
+
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty" hidden>
+      <div class="big">📦</div>
+      <b id="emptyTitle">这里还没有内容</b>
+      <span id="emptySub">管理员上传后会显示在这里</span>
+    </div>
+  </section>
+
+  <!-- ================= 下载 ================= -->
+  <section class="page" id="page-downloads" hidden>
+    <header class="nav"><h1>下载</h1></header>
+    <p class="hint" style="padding:0 16px 10px">这里记录你下载过的文件。点击「再次下载」重新保存，点击「分享」可把文件链接分享到其他 App，或复制链接。</p>
+    <div class="list" id="dlList"></div>
+    <div class="empty" id="dlEmpty" hidden>
+      <div class="big">⬇️</div>
+      <b>还没有下载的文件</b>
+      <span>在「首页」点击下载后，会记录在这里</span>
+    </div>
+  </section>
+
+  <!-- ================= 设置 ================= -->
+  <section class="page" id="page-settings" hidden>
+    <header class="nav"><h1>设置</h1></header>
+    <div id="settingsBody"></div>
+  </section>
+
+</div>
+
+<!-- 底部导航 -->
+<nav class="tabbar">
+  <div class="inner">
+    <button class="tab on" data-page="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
+      <span>首页</span>
+    </button>
+    <button class="tab" data-page="downloads">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v9"/><path d="M8.5 12.5L12 16l3.5-3.5"/></svg>
+      <span>下载</span>
+      <i class="badge" id="dlBadge" hidden></i>
+    </button>
+    <button class="tab" data-page="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.2a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.2a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1h.2a2 2 0 110 4h-.2a1.7 1.7 0 00-1.5 1z"/></svg>
+      <span>设置</span>
+    </button>
+  </div>
+</nav>
+
+<!-- 弹窗 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetbox" id="sheetBox"></div>
+</div>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

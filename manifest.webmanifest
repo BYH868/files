@@ -1,16 +1,26 @@
 {
-  "name": "啊豪资源库",
-  "short_name": "资源库",
-  "description": "啊豪的资源库 · IPA / DEB / DYLIB 下载与分享，与 App 同步的界面",
+  "name": "堆堆资源库",
+  "short_name": "堆堆资源库",
+  "description": "堆堆资源库官网 · 原生 iOS 资源库，IPA / DEB / DYLIB 云端同步",
   "start_url": "/files/",
   "scope": "/files/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f4f4f6",
-  "theme_color": "#6c5ce7",
+  "background_color": "#07070b",
+  "theme_color": "#07070b",
   "lang": "zh-CN",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
